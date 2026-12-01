@@ -1,11 +1,12 @@
+import { Platform } from 'react-native';
 import { apiUrl } from './config';
+import type { Coords } from './coords';
+import { reporterKey } from './reporter';
 
 export type Category = 'WASTE' | 'WATER' | 'NATURE' | 'AIR' | 'ENERGY' | 'ROAD_DAMAGE' | 'FIRE';
 export type ReportStatus =
   | 'RECEIVED' | 'PROCESSING' | 'DELEGATED' | 'ACCEPTED' | 'RESOLVED' | 'NEEDS_REVIEW' | 'EMERGENCY' | 'NOT_PUBLIC_ROAD' | 'REJECTED';
 export type DelegationStatus = 'PENDING' | 'NO_ADDRESS' | 'SEND_FAILED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CLOSED';
-
-export type Coords = { latitude: number; longitude: number };
 
 export type Delegation = {
   id: string;
@@ -59,7 +60,16 @@ export type ReportDetails = Omit<ReportSummary, 'mainDelegation'> & {
 
 export type SubmittedReport = { id: string; number: string; status: ReportStatus; createdAt: string };
 
+export type PhotoSource = { uri: string; headers?: Record<string, string> };
+
 export class ApiError extends Error {}
+
+const NGROK_HEADER = { 'ngrok-skip-browser-warning': 'true' };
+
+/** Nagłówek X-Reporter-Key zastępuje w makiecie sesję zalogowanego użytkownika mObywatela. */
+async function headers(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+  return { ...NGROK_HEADER, 'X-Reporter-Key': await reporterKey(), ...extra };
+}
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
@@ -68,19 +78,20 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch {
     throw new ApiError('Brak połączenia. Sprawdź internet i spróbuj ponownie.');
   }
+  if (res.status === 429) throw new ApiError('Za dużo zgłoszeń z tego konta. Spróbuj później.');
   if (!res.ok) throw new ApiError('Nie udało się połączyć z systemem zgłoszeń. Spróbuj ponownie.');
   return res.json() as Promise<T>;
 }
 
-/** Zdjęcie i miejsce zdarzenia (`null`, gdy go nie znamy). Rodzaj sprawy i służbę ustala system. */
+/** Zdjęcie i miejsce zdarzenia. Rodzaj sprawy i służbę ustala system. */
 export async function submitReport(input: {
   photoBase64: string;
-  coords: Coords | null;
+  coords: Coords;
   idempotencyKey: string;
 }): Promise<SubmittedReport> {
   return call('/api/zgloszenia', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await headers({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       lokalizacja: input.coords,
       zdjecie: input.photoBase64,
@@ -90,6 +101,23 @@ export async function submitReport(input: {
 }
 
 export async function myReports(): Promise<ReportSummary[]> {
-  const page = await call<{ items: ReportSummary[] }>('/api/zgloszenia/moje');
+  const page = await call<{ items: ReportSummary[] }>('/api/zgloszenia/moje', { headers: await headers() });
   return page.items;
+}
+
+export async function reportDetails(id: string): Promise<ReportDetails> {
+  return call<ReportDetails>(`/api/zgloszenia/${encodeURIComponent(id)}`, { headers: await headers() });
+}
+
+/**
+ * Zdjęcie „po” od służby, która zamknęła sprawę.
+ * W przeglądarce <Image> nie wysyła nagłówków (bez X-Reporter-Key makieta odpowiada 401),
+ * więc tam zdjęcie pobieramy sami i podajemy jako blob.
+ */
+export async function afterPhotoSource(id: string): Promise<PhotoSource> {
+  const uri = `${apiUrl()}/api/zgloszenia/${encodeURIComponent(id)}/zdjecie-po`;
+  if (Platform.OS !== 'web') return { uri, headers: await headers() };
+  const res = await fetch(uri, { headers: await headers() });
+  if (!res.ok) throw new ApiError('Nie udało się pobrać zdjęcia „po”.');
+  return { uri: URL.createObjectURL(await res.blob()) };
 }

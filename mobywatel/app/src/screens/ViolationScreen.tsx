@@ -16,10 +16,11 @@ type Props = {
   refreshKey: number;
   onBack: () => void;
   onReport: () => void;
+  onOpen: (id: string) => void;
 };
 
 /** „Naruszenie środowiskowe”: jeden przycisk otwiera aparat (zdjęcie → wysyłka); niżej „Moje zgłoszenia” ze statusami. */
-export default function ViolationScreen({ refreshKey, onBack, onReport }: Props) {
+export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }: Props) {
   const [reports, setReports] = useState<ReportSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -73,7 +74,9 @@ export default function ViolationScreen({ refreshKey, onBack, onReport }: Props)
         <>
           <Text style={styles.section}>Moje zgłoszenia</Text>
           <View style={styles.card}>
-            {reports.map((r, i) => <ReportRow key={r.id} report={r} last={i === reports.length - 1} />)}
+            {reports.map((r, i) => (
+              <ReportRow key={r.id} report={r} last={i === reports.length - 1} onPress={() => onOpen(r.id)} />
+            ))}
           </View>
         </>
       )}
@@ -95,9 +98,13 @@ const CATEGORY_ICON: Record<Category, IconName> = {
 const rowIcon = (report: ReportSummary): IconName =>
   report.status === 'REJECTED' ? 'close-circle-outline' : report.category ? CATEGORY_ICON[report.category] : 'hourglass';
 
-function ReportRow({ report, last }: { report: ReportSummary; last: boolean }) {
+function ReportRow({ report, last, onPress }: { report: ReportSummary; last: boolean; onPress: () => void }) {
   return (
-    <View style={[styles.row, !last && styles.rowBorder]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, !last && styles.rowBorder, pressed && styles.pressed]}
+      accessibilityRole="button"
+    >
       <View style={styles.thumb}>
         <Ionicons name={rowIcon(report)} size={28} color={colors.text} />
       </View>
@@ -109,7 +116,8 @@ function ReportRow({ report, last }: { report: ReportSummary; last: boolean }) {
         </Text>
         <Text style={styles.rowMeta}>{report.number} · {formatDate(report.createdAt)}</Text>
       </View>
-    </View>
+      <Ionicons name="chevron-forward" size={17} color={colors.chevron} />
+    </Pressable>
   );
 }
 
