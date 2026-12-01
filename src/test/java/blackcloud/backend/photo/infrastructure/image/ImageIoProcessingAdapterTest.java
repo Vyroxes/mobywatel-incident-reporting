@@ -9,10 +9,14 @@ import blackcloud.backend.shared.domain.GeoPointAssert;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.exif.ExifDirectoryBase;
 import java.io.ByteArrayInputStream;
+import java.nio.ByteBuffer;
+import java.util.HexFormat;
 import java.util.stream.Stream;
+import java.util.zip.CRC32;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class ImageIoProcessingAdapterTest {
@@ -93,6 +97,21 @@ class ImageIoProcessingAdapterTest {
         assertThatThrownBy(() -> adapter.process(content))
                 .isInstanceOf(DomainException.class)
                 .hasMessage("photo.unreadable");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"12001, 1", "1, 12001", "8000, 8000"})
+    void rejectsOversizedDimensionsBeforeReadingPixelData(int width, int height) {
+        var header = HexFormat.of().parseHex("89504e470d0a1a0a0000000d494844520000000000000000080200000000000000");
+        var buffer = ByteBuffer.wrap(header);
+        buffer.putInt(16, width).putInt(20, height);
+        var crc = new CRC32();
+        crc.update(header, 12, 17);
+        buffer.putInt(29, (int) crc.getValue());
+
+        assertThatThrownBy(() -> adapter.process(header))
+                .isInstanceOf(DomainException.class)
+                .hasMessage("photo.dimensions.too-large");
     }
 
     private static int exifOrientation(int value) {

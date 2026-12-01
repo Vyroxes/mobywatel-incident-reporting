@@ -29,6 +29,7 @@ import java.io.UncheckedIOException;
 import java.util.Optional;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
@@ -42,6 +43,9 @@ import org.springframework.stereotype.Component;
 class ImageIoProcessingAdapter implements ImageProcessingPort {
 
     private static final String UNREADABLE_KEY = "photo.unreadable";
+    private static final String DIMENSIONS_TOO_LARGE_KEY = "photo.dimensions.too-large";
+    private static final int MAX_INPUT_DIMENSION = 12_000;
+    private static final long MAX_INPUT_PIXELS = 50_000_000;
     private static final String JPEG = "jpeg";
     private static final int PREVIEW_DIMENSION = 768;
     private static final float PREVIEW_QUALITY = 0.8f;
@@ -55,10 +59,11 @@ class ImageIoProcessingAdapter implements ImageProcessingPort {
 
     @Override
     public ProcessedImage process(byte[] original) {
+        var image = decode(original);
         var metadata = metadataOf(original);
         var orientation = metadata.flatMap(ImageIoProcessingAdapter::orientationOf).orElse(NORMAL);
         var location = metadata.flatMap(ImageIoProcessingAdapter::locationOf).orElse(null);
-        return processed(scaled(oriented(decode(original), orientation), properties.maxDimension()), location);
+        return processed(scaled(oriented(image, orientation), properties.maxDimension()), location);
     }
 
     private ProcessedImage processed(BufferedImage stored, GeoPoint location) {
@@ -102,14 +107,35 @@ class ImageIoProcessingAdapter implements ImageProcessingPort {
     }
 
     private static BufferedImage decode(byte[] original) {
-        return Optional.ofNullable(read(original)).orElseThrow(() -> invalid(UNREADABLE_KEY));
-    }
-
-    private static BufferedImage read(byte[] original) {
-        try {
-            return ImageIO.read(new ByteArrayInputStream(original));
+        try (var stream = ImageIO.createImageInputStream(new ByteArrayInputStream(original))) {
+            if (stream == null) {
+                throw invalid(UNREADABLE_KEY);
+            }
+            var readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) {
+                throw invalid(UNREADABLE_KEY);
+            }
+            var reader = readers.next();
+            try {
+                reader.setInput(stream, true, true);
+                validateDimensions(reader);
+                return reader.read(0);
+            } finally {
+                reader.dispose();
+            }
         } catch (IOException e) {
             throw invalid(UNREADABLE_KEY);
+        }
+    }
+
+    private static void validateDimensions(ImageReader reader) throws IOException {
+        var width = reader.getWidth(0);
+        var height = reader.getHeight(0);
+        if (width <= 0 || height <= 0) {
+            throw invalid(UNREADABLE_KEY);
+        }
+        if (width > MAX_INPUT_DIMENSION || height > MAX_INPUT_DIMENSION || (long) width * height > MAX_INPUT_PIXELS) {
+            throw invalid(DIMENSIONS_TOO_LARGE_KEY);
         }
     }
 
