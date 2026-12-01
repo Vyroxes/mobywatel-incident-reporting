@@ -1,0 +1,60 @@
+# Backend exposed publicly through ngrok — overlay on compose.yaml:
+#   docker compose -f compose.yaml -f tunnel/compose.yaml up -d --build
+# AI comes from OLLAMA_URL in .env. The app runs in a container, so `localhost` does not work there:
+# for Ollama on this computer (compose.ai.yaml) use OLLAMA_URL=http://host.docker.internal:11435
+
+x-always-on: &always-on
+  restart: unless-stopped
+
+services:
+  postgres: *always-on
+  mailpit: *always-on
+  keycloak: *always-on
+
+  app:
+    <<: *always-on
+    build: .
+    env_file: .env
+    environment:
+      - 'DB_URL=jdbc:postgresql://postgres:5432/reports'
+      - 'MAIL_HOST=mailpit'
+      - 'MAIL_PORT=1025'
+      - 'MAIL_REDIRECT_TO=${MAIL_REDIRECT_TO:?set it in .env so that no demo e-mail is addressed to a real institution}'
+      - 'KEYCLOAK_JWKS_URI=http://keycloak:8181/realms/zgloszenia/protocol/openid-connect/certs'
+      - 'PHOTO_STORAGE_DIRECTORY=/app/data/photos'
+      - 'INSTITUTIONS_FILE=/app/config/institutions.yaml'
+      - 'JST_FILE=/app/config/jst.yaml'
+      - 'SERVER_FORWARD_HEADERS_STRATEGY=framework'
+    volumes:
+      - './data:/app/data'
+      - './config:/app/config'
+    ports:
+      - '8090:8090'
+    depends_on:
+      - postgres
+      - mailpit
+      - keycloak
+    labels:
+      org.springframework.boot.ignore: true
+
+  caddy:
+    <<: *always-on
+    image: 'caddy:2-alpine'
+    volumes:
+      - './tunnel/Caddyfile:/etc/caddy/Caddyfile:ro'
+    depends_on:
+      - app
+      - keycloak
+    labels:
+      org.springframework.boot.ignore: true
+
+  ngrok:
+    <<: *always-on
+    image: 'ngrok/ngrok:latest'
+    command: [ 'http', 'caddy:80', '--url=${NGROK_DOMAIN}' ]
+    environment:
+      - 'NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}'
+    depends_on:
+      - caddy
+    labels:
+      org.springframework.boot.ignore: true

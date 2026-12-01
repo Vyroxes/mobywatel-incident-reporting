@@ -1,0 +1,65 @@
+# End-to-end page (phone + Mailpit + Spring logs) — overlay on compose.yaml and tunnel/compose.yaml:
+#   docker compose -f compose.yaml -f tunnel/compose.yaml -f e2e/compose.yaml up -d --build e2e
+# Then open http://localhost:8098/e2e.html
+
+x-node: &node
+  image: 'node:24-alpine'
+  init: true
+  restart: unless-stopped
+  labels:
+    org.springframework.boot.ignore: true
+
+services:
+  # The page reads Spring logs from a file on a shared volume, so it needs no access to the Docker socket
+  app:
+    environment:
+      - 'LOGGING_FILE_NAME=/app/logs/app.log'
+    volumes:
+      - 'logs:/app/logs'
+
+  # mObywatel backend (mock); keys stay in mobywatel/serwer-guis/dane. Keycloak reads its JWKS through port 3000.
+  mobywatel:
+    <<: *node
+    command: [ 'node', '/app/server.js' ]
+    environment:
+      - 'REPORTS_API_URL=http://app:8090'
+      # Keycloak expects its public address in `aud`; the request (and DPoP `htu`) uses the Docker network address
+      - 'TOKEN_URL=${KEYCLOAK_PUBLIC_URL:-http://localhost:8181}/realms/zgloszenia/protocol/openid-connect/token'
+      - 'TOKEN_INTERNAL_URL=http://keycloak:8181/realms/zgloszenia/protocol/openid-connect/token'
+    volumes:
+      - './mobywatel/serwer-guis:/app'
+    ports:
+      - '3000:3000'
+    depends_on:
+      - app
+      - keycloak
+
+  # Static web build of the mobile app, reachable only through the e2e page
+  mobywatel-web:
+    build: ./mobywatel/app
+    restart: unless-stopped
+    labels:
+      org.springframework.boot.ignore: true
+
+  e2e:
+    <<: *node
+    command: [ 'node', '/app/server.mjs' ]
+    environment:
+      - 'PHONE_URL=http://mobywatel-web'
+      - 'MAILPIT_URL=http://mailpit:8025'
+      - 'BACKEND_URL=http://app:8090'
+      - 'LOG_FILE=/logs/app.log'
+    volumes:
+      - './e2e:/app:ro'
+      - 'logs:/logs:ro'
+    ports:
+      - '127.0.0.1:8097:8097'
+      - '127.0.0.1:8098:8098'
+    depends_on:
+      - app
+      - mailpit
+      - mobywatel
+      - mobywatel-web
+
+volumes:
+  logs:

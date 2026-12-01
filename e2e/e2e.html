@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>E2E mObywatel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; background: #0B0E0D; color: #E8EDEA; font-family: Montserrat, 'Segoe UI', sans-serif; }
+  .wrap { display: flex; gap: 32px; height: 100%; padding: 18px 32px 22px; box-sizing: border-box; }
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  /* Kolumna tak szeroka jak telefon: wysokość okna bez marginesów i paska (88px), najwyżej 868px, w proporcjach 414:868 */
+  .phone { flex: none; align-items: center; min-width: calc(min(868px, 100vh - 88px) * 414 / 868); }
+  .inbox { flex: 1; min-width: 0; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 38px; margin-bottom: 10px; align-self: stretch; }
+  .phone .bar { justify-content: center; }
+  .label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #00C859; }
+  .timer { display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 14px; border-radius: 99px; background: #141A17;
+           box-shadow: 0 0 0 1.5px #2E3832; font-size: 14px; font-weight: 600; color: #A8B3AC; transition: .3s ease; }
+  .timer b { min-width: 72px; text-align: right; font-size: 20px; font-variant-numeric: tabular-nums; color: #F4F6F3; }
+  .t-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #5E6C63; }
+  .timer.run { box-shadow: 0 0 0 1.5px #00C859; color: #F4F6F3; }
+  .timer.run .t-dot { background: #00C859; animation: pulse 1.1s infinite; }
+  .timer.done { background: rgba(0, 200, 89, .16); box-shadow: 0 0 0 2px #00C859; color: #67E387; }
+  .timer.done .t-dot { background: #00C859; }
+  .timer.done b { color: #67E387; }
+  @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(0, 200, 89, .6); } to { box-shadow: 0 0 0 10px rgba(0, 200, 89, 0); } }
+  .bezel { flex: 1; min-height: 0; aspect-ratio: 414 / 868; max-height: 868px; padding: 12px; box-sizing: border-box;
+           border-radius: 46px; background: #000; box-shadow: 0 0 0 2px #2E3832, 0 24px 60px rgba(0,0,0,.6); }
+  .bezel iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 34px; background: #000; }
+  /* Okienko poczty: pasek ze strzałką „wstecz” (jak w Gmailu) pojawia się, gdy otwarto sprawę albo mapę */
+  .pane { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px;
+          background: #111; box-shadow: 0 0 0 2px #1E2622; }
+  .pane iframe { flex: 1; min-height: 0; border: 0; background: #111; }
+  .pane-bar { display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 10px; flex: none;
+              background: #1A1F1D; border-bottom: 1px solid #2E3832; }
+  .pane-bar[hidden] { display: none; }
+  .pane-back { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+               background: transparent; color: #E8EDEA; cursor: pointer; transition: background .15s; }
+  .pane-back:hover { background: rgba(232, 237, 234, .12); }
+  .pane-back:active { background: rgba(232, 237, 234, .2); }
+  .pane-back svg { width: 24px; height: 24px; fill: currentColor; }
+  .pane-title { margin: 0; font-size: 15px; font-weight: 600; color: #E8EDEA; }
+  /* Logi Springa: kolumna tej samej wielkości co telefon */
+  .logs { flex: none; }
+  .live { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #A8B3AC; }
+  .live .t-dot { width: 8px; height: 8px; }
+  .live.on .t-dot { background: #00C859; animation: pulse 1.1s infinite; }
+  .logbox { flex: 1; min-height: 0; aspect-ratio: 414 / 868; max-height: 868px; box-sizing: border-box; overflow-y: auto;
+            padding: 12px 14px; border-radius: 24px; background: #070908; box-shadow: 0 0 0 2px #1E2622;
+            font: 12px/1.45 'JetBrains Mono', Consolas, monospace; scrollbar-width: thin; scrollbar-color: #2E3832 transparent; }
+  .log { --glow: 0, 200, 89; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; border-bottom: 1px solid #141A17; }
+  .log.WARN { --glow: 242, 178, 62; }
+  .log.ERROR { --glow: 240, 82, 95; }
+  .log.DEBUG, .log.TRACE { --glow: 143, 211, 255; }
+  /* Nowy wpis na chwilę świeci w kolorze swojego poziomu; czas świecenia ustawia skrypt */
+  .log.fresh { animation: glow ease-out; }
+  @keyframes glow {
+    0%, 40% { background: rgba(var(--glow), .30); box-shadow: inset 3px 0 0 rgb(var(--glow)), 0 0 18px rgba(var(--glow), .5); }
+    85%, 100% { background: rgba(var(--glow), 0); box-shadow: inset 3px 0 0 rgba(var(--glow), 0), 0 0 18px rgba(var(--glow), 0); }
+  }
+  .log-h { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+  .log-t { color: #5E6C63; }
+  .log-l { font-weight: 700; color: #00C859; }
+  .log-c { color: #8FD3FF; overflow: hidden; text-overflow: ellipsis; }
+  .log-m { color: #E8EDEA; white-space: pre-wrap; word-break: break-word; }
+  .log.WARN .log-l { color: #F2B23E; }
+  .log.ERROR .log-l, .log.ERROR .log-m { color: #F0525F; }
+  .log.DEBUG .log-l, .log.TRACE .log-l { color: #A8B3AC; }
+  .log.quiet { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col phone">
+    <div class="bar"><p class="label">Telefon mieszkańca · mObywatel</p></div>
+    <div class="bezel"><iframe id="app" src="/" allow="camera"></iframe></div>
+  </div>
+  <div class="col inbox">
+    <div class="bar">
+      <p class="label">Poczta służb · Mailpit</p>
+      <div id="timer" class="timer"><span class="t-dot"></span><span id="timerText">Od zgłoszenia do służby</span><b id="timerValue">0,0 s</b></div>
+    </div>
+    <div class="pane">
+      <div id="paneBar" class="pane-bar" hidden>
+        <button id="paneBack" class="pane-back" title="Wróć" aria-label="Wróć"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+        <p id="paneTitle" class="pane-title"></p>
+      </div>
+      <iframe id="mail" src="http://localhost:8097/"></iframe>
+    </div>
+  </div>
+  <div class="col logs">
+    <div class="bar"><p class="label">Logi Springa · API</p><div id="live" class="live"><span class="t-dot"></span><span id="liveText">łączę…</span></div></div>
+    <div id="logbox" class="logbox"></div>
+  </div>
+</div>
+<script>
+  // Pozycja telefonu w teście: las koło Bliżyna (Nadleśnictwo Suchedniów). Zdjęcie wybiera się z dysku.
+  const POSITION = { latitude: 51.08, longitude: 20.78 };
+  const app = document.getElementById('app');
+
+  app.addEventListener('load', () => prepare(app.contentWindow));
+
+  function prepare(w) {
+    const fix = () => ({ coords: { ...POSITION, accuracy: 8, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() });
+    const geo = w.navigator.geolocation;
+    geo.getCurrentPosition = ok => setTimeout(() => ok(fix()), 300);
+    geo.watchPosition = ok => { setTimeout(() => ok(fix()), 300); return 1; };
+    geo.clearWatch = () => {};
+
+    // Licznik startuje w chwili wysłania zgłoszenia (POST z telefonu).
+    const request = w.fetch.bind(w);
+    w.fetch = (resource, init = {}) => {
+      const url = String(resource?.url ?? resource);
+      const answer = request(resource, init);
+      if (String(init.method || '').toUpperCase() === 'POST' && url.endsWith('/api/zgloszenia')) measure(url, init.headers, answer);
+      return answer;
+    };
+  }
+
+  // Każde zgłoszenie mierzymy od nowa: do wysłania maila albo do zakończenia sprawy bez maila. O wynik pytamy API
+  // kluczem telefonu, bo nowy mail w skrzynce nie mówi, czy trafił do właściwej służby, czy do odbiorcy zapasowego.
+  const timer = document.getElementById('timer');
+  const timerText = document.getElementById('timerText');
+  const timerValue = document.getElementById('timerValue');
+  const POLL_TIME = 250;
+  const IN_PROGRESS = ['RECEIVED', 'PROCESSING'];
+  const DELIVERED = ['SENT', 'ACCEPTED', 'CLOSED'];
+  const seconds = ms => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+  let lastRun = 0;
+  let tick;
+
+  function showTimer(state, text) {
+    timer.className = `timer ${state}`;
+    timerText.textContent = text;
+  }
+
+  async function measure(url, headers, answer) {
+    const run = ++lastRun;
+    const started = performance.now();
+    const showTime = () => { timerValue.textContent = seconds(performance.now() - started); };
+    clearInterval(tick);
+    tick = setInterval(showTime, 100);
+    showTimer('run', 'Zgłoszenie wysłane · szukamy służby');
+    const report = await finishedReport(url, headers, answer, () => run === lastRun);
+    if (run !== lastRun) return; // w międzyczasie wysłano następne zgłoszenie
+    clearInterval(tick);
+    showTime();
+    showTimer(...outcome(report));
+  }
+
+  // Kopia odpowiedzi, bo oryginał czyta telefon. Bez numeru sprawy (błąd wysyłki) nie ma na co czekać.
+  async function finishedReport(url, headers, answer, isCurrent) {
+    const { id } = await answer.then(response => response.clone().json()).catch(() => ({}));
+    const options = { headers: { 'X-Reporter-Key': new Headers(headers).get('X-Reporter-Key') }, cache: 'no-store' };
+    while (id && isCurrent()) {
+      const report = await fetch(`${url}/${id}`, options).then(response => response.ok ? response.json() : null).catch(() => null);
+      if (report && !IN_PROGRESS.includes(report.status)) return report;
+      await new Promise(resolve => setTimeout(resolve, POLL_TIME));
+    }
+    return null;
+  }
+
+  function outcome(report) {
+    if (!report) return ['', 'Nie wysłano zgłoszenia'];
+    const recipient = report.delegations.find(({ status }) => DELIVERED.includes(status));
+    if (recipient) return recipient.institutionKind === 'FALLBACK' ? ['', 'Mail u odbiorcy zapasowego'] : ['done', '✓ Mail u właściwej służby'];
+    if (report.status === 'REJECTED') return ['', 'Brak naruszenia · bez maila'];
+    return ['', report.status === 'NEEDS_REVIEW' ? 'Nie udało się przekazać sprawy' : 'Sprawa zakończona · bez maila'];
+  }
+
+  // Linki do sprawy i do mapy otwierają się w okienku poczty (serwer wstrzykuje skrypt, który o tym powiadamia).
+  // Strzałka „wstecz” cofa o jeden krok: mapa → sprawa → mail, z którego przyszliśmy.
+  const mail = document.getElementById('mail');
+  const paneBar = document.getElementById('paneBar');
+  const paneTitle = document.getElementById('paneTitle');
+  const MAIL_ORIGIN = 'http://localhost:8097';
+  const TITLES = { case: 'Sprawa dla służby', map: 'Mapa miejsca zgłoszenia' };
+  const steps = [];
+  let shownTitle = null;
+
+  function showTitle(title) {
+    shownTitle = title;
+    paneTitle.textContent = title ?? '';
+    paneBar.hidden = !title;
+  }
+
+  addEventListener('message', event => {
+    if (event.origin !== MAIL_ORIGIN || event.data?.e2e !== 'opened') return;
+    steps.push({ back: event.data.back, title: shownTitle });
+    showTitle(TITLES[event.data.kind]);
+  });
+  document.getElementById('paneBack').onclick = () => {
+    const step = steps.pop();
+    mail.src = step?.back ?? `${MAIL_ORIGIN}/`;
+    showTitle(step?.title ?? null);
+  };
+
+  // Logi Springa na żywo: Server-Sent Events z /logs (plik logu API).
+  const logbox = document.getElementById('logbox');
+  const live = document.getElementById('live');
+  const liveText = document.getElementById('liveText');
+  const LOG = /^(\S+)\s+(TRACE|DEBUG|INFO|WARN|ERROR)\s+\d+\s+---\s+\[[^\]]*\]\s+\[[^\]]*\]\s+(\S+)\s+:\s?(.*)$/;
+  const MAX_LOGS = 400;
+  const clock = iso => new Date(iso).toLocaleTimeString('pl-PL');
+  const span = (className, textContent) => Object.assign(document.createElement('span'), { className, textContent });
+
+  // Nowe wpisy wpadają pojedynczo: wpis pojawia się, świeci i gaśnie, dopiero potem wpada następny. Gdy czeka ich
+  // więcej (np. start API), każdy świeci krócej, żeby najnowszy wpadł najpóźniej po MAX_LAG. Przy bardzo długiej
+  // kolejce wpisy wpadają bez świecenia, bo błyski szybsze niż MIN_GLOW_TIME by migotały.
+  const GLOW_TIME = 1200;
+  const MIN_GLOW_TIME = 350;
+  const MAX_LAG = 12000;
+  const waiting = [];
+  let nextTimer;
+  let deadline = 0;
+  let lastEntry;
+
+  function enqueue(entry) {
+    waiting.push(entry);
+    deadline = performance.now() + MAX_LAG;
+    if (!nextTimer) showNext();
+  }
+
+  function showNext() {
+    const entry = waiting.shift();
+    if (!entry) {
+      nextTimer = undefined;
+      return;
+    }
+    const time = waiting.length ? Math.min(GLOW_TIME, (deadline - performance.now()) / waiting.length) : GLOW_TIME;
+    if (time >= MIN_GLOW_TIME) {
+      entry.classList.add('fresh');
+      entry.style.animationDuration = `${time}ms`;
+    }
+    show(entry);
+    nextTimer = setTimeout(showNext, time);
+  }
+
+  function show(entry) {
+    keepAtBottom(() => logbox.append(entry));
+    while (logbox.childElementCount > MAX_LOGS) logbox.firstElementChild.remove();
+  }
+
+  // Jeśli panel był przewinięty na dół, po zmianie dalej tam jest.
+  function keepAtBottom(change) {
+    const atBottom = logbox.scrollTop + logbox.clientHeight >= logbox.scrollHeight - 40;
+    change();
+    if (atBottom) logbox.scrollTop = logbox.scrollHeight;
+  }
+
+  function addLog(line) {
+    const match = LOG.exec(line);
+    if (!match && lastEntry) {
+      // np. stack trace; jego wpis może jeszcze czekać w kolejce
+      keepAtBottom(() => { lastEntry.querySelector('.log-m').textContent += `\n${line}`; });
+      return;
+    }
+    lastEntry = logEntry(line, match);
+    if (oneByOne) enqueue(lastEntry);
+    else show(lastEntry);
+  }
+
+  function logEntry(line, match) {
+    const [, time, level, logger, message] = match ?? ['', '', '', '', line];
+    const entry = document.createElement('div');
+    entry.className = `log ${level}`;
+    if (logger.endsWith('RequestLoggingFilter') && message.startsWith('GET ')) entry.classList.add('quiet');
+    const head = document.createElement('div');
+    head.className = 'log-h';
+    if (match) head.append(span('log-t', clock(time)), span('log-l', level), span('log-c', logger.split('.').pop()));
+    entry.append(head, Object.assign(document.createElement('div'), { className: 'log-m', textContent: message }));
+    return entry;
+  }
+
+  // Ostatnie 60 linii przychodzi po połączeniu i pokazuje się od razu, bez świecenia. Pojedynczo wpadają dopiero nowe.
+  let oneByOne = false;
+  const logs = new EventSource('/logs');
+  logs.onopen = () => {
+    logbox.replaceChildren();
+    live.className = 'live on';
+    liveText.textContent = 'na żywo';
+    oneByOne = false;
+    waiting.length = 0;
+    lastEntry = undefined;
+    setTimeout(() => { oneByOne = true; }, 1000);
+  };
+  logs.onerror = () => { live.className = 'live'; liveText.textContent = 'ponawiam…'; };
+  logs.onmessage = event => addLog(JSON.parse(event.data));
+</script>
+</body>
+</html>
