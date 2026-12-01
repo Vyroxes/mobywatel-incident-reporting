@@ -16,6 +16,9 @@ const TOKEN_INTERNAL_URL = process.env.TOKEN_INTERNAL_URL || TOKEN_URL;
 const CLIENT_ID = process.env.CLIENT_ID || 'mobywatel-backend';
 const KEYS_DIR = path.join(__dirname, 'dane', 'klucze');
 const MAX_BODY = 30 * 1024 * 1024;
+const SUBMISSION_WINDOW_MS = 60_000;
+const MAX_SUBMISSIONS_PER_IP = 30;
+const MAX_TRACKED_ADDRESSES = 10_000;
 const DEVICE_KEY = /^[A-Za-z0-9-]{16,128}$/;
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -139,6 +142,25 @@ function pseudonymOf(req) {
 
 // ---------- HTTP ----------
 
+const submissionsByIp = new Map();
+let submissionWindowEndsAt = 0;
+
+function checkSubmissionLimit(req, res) {
+  const timestamp = Date.now();
+  if (timestamp >= submissionWindowEndsAt) {
+    submissionsByIp.clear();
+    submissionWindowEndsAt = timestamp + SUBMISSION_WINDOW_MS;
+  }
+
+  const address = req.socket.remoteAddress;
+  const count = submissionsByIp.get(address) ?? 0;
+  if (count >= MAX_SUBMISSIONS_PER_IP || (count === 0 && submissionsByIp.size >= MAX_TRACKED_ADDRESSES)) {
+    res.setHeader('Retry-After', Math.ceil((submissionWindowEndsAt - timestamp) / 1000));
+    throw httpError(429, 'Za dużo prób wysłania zgłoszenia. Spróbuj ponownie za chwilę.');
+  }
+  submissionsByIp.set(address, count + 1);
+}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -185,6 +207,7 @@ function reportForm({ zdjecie, lokalizacja }) {
 
 async function createReport(req, res) {
   const userId = pseudonymOf(req);
+  checkSubmissionLimit(req, res);
   const report = parseJson(await readBody(req));
   const place = report?.lokalizacja;
   if (typeof report?.zdjecie !== 'string' || typeof place?.latitude !== 'number' || typeof place?.longitude !== 'number') {
