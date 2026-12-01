@@ -53,7 +53,7 @@ services:
   ngrok:
     <<: *always-on
     image: 'ngrok/ngrok:latest'
-    command: [ 'http', 'caddy:80', '--url=${NGROK_DOMAIN}' ]
+    command: [ 'http', 'caddy:80', '--url=${NGROK_DOMAIN}', '--inspect=false' ]
     environment:
       - 'NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}'
     depends_on:

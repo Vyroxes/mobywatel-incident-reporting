@@ -15,6 +15,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 @Slf4j
 @Component
@@ -24,6 +25,8 @@ class RequestLoggingFilter extends OncePerRequestFilter {
     private static final String REQUEST_LOG = "{} {} -> {} in {} ms from {}";
     private static final String API_PREFIX = "/api/";
     private static final String REPORTS_PREFIX = "/api/v1/reports";
+    private static final String DELEGATIONS_PREFIX = "/api/delegations/";
+    private static final String REDACTED_DELEGATION_PATH = DELEGATIONS_PREFIX + "[redacted]";
     private static final String PHOTO_SUFFIX = "/photo";
     private static final int FIRST_ERROR_STATUS = 400;
 
@@ -47,8 +50,17 @@ class RequestLoggingFilter extends OncePerRequestFilter {
 
     private static void logRequest(HttpServletRequest request, HttpServletResponse response, long startedAt) {
         var level = isRoutineRead(request, response) ? Level.DEBUG : Level.INFO;
-        log.atLevel(level).log(REQUEST_LOG, request.getMethod(), request.getRequestURI(), response.getStatus(),
+        log.atLevel(level).log(REQUEST_LOG, request.getMethod(), logPath(request), response.getStatus(),
                 millisSince(startedAt), request.getRemoteAddr());
+    }
+
+    private static String logPath(HttpServletRequest request) {
+        try {
+            var path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+            return path.startsWith(DELEGATIONS_PREFIX) ? REDACTED_DELEGATION_PATH : request.getRequestURI();
+        } catch (IllegalArgumentException e) {
+            return "[invalid path]";
+        }
     }
 
     private static boolean isRoutineRead(HttpServletRequest request, HttpServletResponse response) {

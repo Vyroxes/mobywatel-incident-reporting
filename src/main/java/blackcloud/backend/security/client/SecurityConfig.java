@@ -6,6 +6,7 @@ import static org.springframework.security.config.http.SessionCreationPolicy.STA
 import static org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.ES256;
 import static org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256;
 import static org.springframework.security.oauth2.jwt.JwtClaimNames.AUD;
+import static org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER;
 
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,9 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 @Configuration
 class SecurityConfig {
@@ -36,9 +40,10 @@ class SecurityConfig {
     private static final String READ_SCOPE = "SCOPE_reports:read";
     private static final String REPORTS_PATH = "/api/v1/reports";
     private static final String REPORT_PATHS = "/api/v1/reports/**";
+    private static final String DELEGATION_PAGE = "/delegation.html";
     private static final String[] PUBLIC_PATHS = {
             "/api/delegations/**", "/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-            "/delegation.html", "/hedgehog.webp", "/error",
+            DELEGATION_PAGE, "/hedgehog.webp", "/error",
     };
     private static final String CONFIRMATION_CLAIM = "cnf";
     private static final String KEY_THUMBPRINT = "jkt";
@@ -46,6 +51,9 @@ class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, JwtDecoder jwtDecoder) {
         return statelessApi(http)
+                .headers(headers -> headers.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                        PathPatternRequestMatcher.withDefaults().matcher(DELEGATION_PAGE),
+                        new ReferrerPolicyHeaderWriter(NO_REFERRER))))
                 .oauth2ResourceServer(oauth2 -> dpopResourceServer(oauth2, jwtDecoder))
                 .authorizeHttpRequests(SecurityConfig::authorizeEndpoints)
                 .build();
