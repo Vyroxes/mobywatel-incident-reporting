@@ -38,7 +38,7 @@ class SecurityConfig {
     private static final String REPORT_PATHS = "/api/v1/reports/**";
     private static final String[] PUBLIC_PATHS = {
             "/api/delegations/**", "/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
-            "/delegation.html", "/error",
+            "/delegation.html", "/hedgehog.webp", "/error",
     };
     private static final String CONFIRMATION_CLAIM = "cnf";
     private static final String KEY_THUMBPRINT = "jkt";
