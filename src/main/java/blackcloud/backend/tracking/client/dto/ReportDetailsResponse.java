@@ -1,0 +1,42 @@
+package blackcloud.backend.tracking.client.dto;
+
+import blackcloud.backend.report.domain.ReportStatus;
+import blackcloud.backend.shared.domain.Category;
+import blackcloud.backend.tracking.domain.ReportDetails;
+import blackcloud.backend.tracking.domain.ReportFindings;
+import java.time.Instant;
+import java.util.List;
+
+public record ReportDetailsResponse(
+        String id,
+        String number,
+        Category category,
+        ReportStatus status,
+        double latitude,
+        double longitude,
+        Instant createdAt,
+        Instant updatedAt,
+        boolean hasAfterPhoto,
+        DecisionResponse decision,
+        List<DelegationSummaryResponse> delegations,
+        ReportFindings findings
+) {
+
+    public static ReportDetailsResponse from(ReportDetails details) {
+        var report = details.report();
+        return new ReportDetailsResponse(
+                report.id(),
+                report.number(),
+                report.category(),
+                report.status(),
+                report.location().latitude(),
+                report.location().longitude(),
+                report.createdAt(),
+                report.updatedAt(),
+                report.afterPhotoId() != null,
+                details.decision().map(DecisionResponse::from).orElse(null),
+                details.delegations().stream().map(DelegationSummaryResponse::from).toList(),
+                details.findings()
+        );
+    }
+}

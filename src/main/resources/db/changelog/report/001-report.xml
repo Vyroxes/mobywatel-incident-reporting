@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="createReportTable" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="report"/>
+            </not>
+        </preConditions>
+        <createTable tableName="report">
+            <column name="id" type="varchar(36)">
+                <constraints primaryKey="true" primaryKeyName="pk_report"/>
+            </column>
+            <column name="number" type="varchar(32)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_report_number"/>
+            </column>
+            <column name="client_id" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="user_id_hash" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="idempotency_key" type="varchar(128)"/>
+            <column name="photo_id" type="varchar(36)">
+                <constraints nullable="false" unique="true" uniqueConstraintName="uq_report_photo"/>
+            </column>
+            <column name="after_photo_id" type="varchar(36)"/>
+            <column name="latitude" type="double precision">
+                <constraints nullable="false"/>
+            </column>
+            <column name="longitude" type="double precision">
+                <constraints nullable="false"/>
+            </column>
+            <column name="category" type="varchar(32)"/>
+            <column name="suggested_category" type="varchar(32)"/>
+            <column name="status" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="report" columnNames="client_id, user_id_hash, idempotency_key"
+                             constraintName="uq_report_client_user_idempotency"/>
+        <createIndex tableName="report" indexName="idx_report_client_id_user_id_hash_created_at">
+            <column name="client_id"/>
+            <column name="user_id_hash"/>
+            <column name="created_at"/>
+        </createIndex>
+        <createIndex tableName="report" indexName="idx_report_status_created_at">
+            <column name="status"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
