@@ -1,0 +1,697 @@
+# Rejestr instytucji uzupełniający urzędy JST (gminy, powiaty, województwa: config/jst.yaml i import MSWiA).
+# Służby regionalne dla wszystkich 16 województw (areaKey = TERYT województwa) i 23 parki narodowe.
+# Plik jest sprawdzany co 3 sekundy: zapis = przeładowanie bez restartu.
+# Priorytet źródeł: FILE (ten plik) > JST_IMPORT > PATTERN (wzorzec nadleśnictw).
+#
+# kind      – FALLBACK (odbiorca zapasowy, areaKey DEFAULT), MUNICIPALITY, COUNTY, VOIVODESHIP, FOREST_DISTRICT, NATIONAL_PARK, LANDSCAPE_PARKS_AUTHORITY,
+#             REGIONAL_ENV_DIRECTORATE, WATER_AUTHORITY, ENV_INSPECTORATE, ROAD_AUTHORITY
+# areaKey   – TERYT (gmina 6 cyfr, powiat 4, województwo 2), kod nadleśnictwa z BDL (np. 16-15),
+#             kod INSPIRE parku narodowego z GDOŚ, zarządcy dróg: NATIONAL:<woj>, VOIVODESHIP:<woj>,
+#             COUNTY:<powiat>, MUNICIPAL:<gmina>
+# email     – pusty = sprawa idzie do następnej pasującej instytucji z adresem, a gdy takiej nie ma, do odbiorcy zapasowego.
+#
+# Adresy pochodzą ze stron urzędów — przed użyciem produkcyjnym potwierdzić telefonicznie.
+
+institutions:
+  # Odbiorca zapasowy: dostaje sprawy, dla których system nie ustalił służby (rejestr nie odpowiedział,
+  # AI nie rozpoznało zdjęcia, brak adresu e-mail) albo które adresat odesłał jako „to nie nasze”.
+  # Na demo można tu wpisać skrzynkę zespołu.
+  - kind: FALLBACK
+    areaKey: DEFAULT
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Kielcach (odbiorca zapasowy)
+    email: sekretariat@kielce.wios.gov.pl
+
+  # Nadleśnictwa spoza pliku dostają adres ze wzorca {nazwa}@{rdlp}.lasy.gov.pl (źródło PATTERN).
+  - kind: FOREST_DISTRICT
+    areaKey: "16-15"
+    name: Nadleśnictwo Suchedniów
+    email: suchedniow@radom.lasy.gov.pl
+
+  # Wojewódzkie inspektoraty ochrony środowiska (w rejestrze; zasady nie kierują do nich spraw). Adresy ze stron WIOŚ,
+  # zgodne z wykazem GIOŚ.
+  - kind: ENV_INSPECTORATE
+    areaKey: "02"
+    name: Wojewódzki Inspektorat Ochrony Środowiska we Wrocławiu
+    email: wios@wroclaw.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "04"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Bydgoszczy
+    email: wios@wios.bydgoszcz.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "06"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Lublinie
+    email: sekretariat@wios.lublin.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "08"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Zielonej Górze
+    email: wios@zgora.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "10"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Łodzi
+    email: sekretariat@wios.lodz.pl
+
+  # adres przeznaczony na zgłoszenia interwencyjne (krakow.wios.gov.pl/kontakt)
+  - kind: ENV_INSPECTORATE
+    areaKey: "12"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Krakowie
+    email: zglosinterwencje@krakow.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "14"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Warszawie
+    email: warszawa@warszawa.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "16"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Opolu
+    email: poczta@opole.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "18"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Rzeszowie
+    email: wios@wios.rzeszow.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "20"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Białymstoku
+    email: sekretariat@bialystok.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "22"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Gdańsku
+    email: sekretariat@gdansk.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "24"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Katowicach
+    email: sekretariat@katowice.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "26"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Kielcach
+    email: sekretariat@kielce.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "28"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Olsztynie
+    email: sekretariat@wios.olsztyn.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "30"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Poznaniu
+    email: sekretariat@poznan.wios.gov.pl
+
+  - kind: ENV_INSPECTORATE
+    areaKey: "32"
+    name: Wojewódzki Inspektorat Ochrony Środowiska w Szczecinie
+    email: wios@wios.szczecin.pl
+
+  # Regionalne dyrekcje ochrony środowiska (w rejestrze; zasady nie kierują do nich spraw).
+  # Adresy z gov.pl/web/rdos-*, zgodne z wykazem GDOŚ.
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "02"
+    name: Regionalna Dyrekcja Ochrony Środowiska we Wrocławiu
+    email: sekretariat@wroclaw.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "04"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Bydgoszczy
+    email: kancelaria@bydgoszcz.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "06"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Lublinie
+    email: sekretariat@lublin.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "08"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Gorzowie Wielkopolskim
+    email: sekretariat@gorzowwlkp.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "10"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Łodzi
+    email: sekretariat@lodz.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "12"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Krakowie
+    email: sekretariat@krakow.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "14"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Warszawie
+    email: kancelaria@warszawa.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "16"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Opolu
+    email: sekretariat@opole.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "18"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Rzeszowie
+    email: sekretariat@rzeszow.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "20"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Białymstoku
+    email: biuro@bialystok.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "22"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Gdańsku
+    email: sekretariat@gdansk.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "24"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Katowicach
+    email: sekretariat@katowice.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "26"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Kielcach
+    email: sekretariat@kielce.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "28"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Olsztynie
+    email: sekretariat@olsztyn.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "30"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Poznaniu
+    email: sekretariat.poznan@poznan.rdos.gov.pl
+
+  - kind: REGIONAL_ENV_DIRECTORATE
+    areaKey: "32"
+    name: Regionalna Dyrekcja Ochrony Środowiska w Szczecinie
+    email: sekretariat@szczecin.rdos.gov.pl
+
+  # Wody Polskie: jeden zarząd zlewni na województwo — w stolicy województwa albo obejmujący ją
+  # (uproszczenie; gov.pl/web/wody-polskie/rzgw). Bydgoszcz → Toruń, Lublin → Zamość, Łódź → Sieradz,
+  # Rzeszów → Krosno, lubuskie → Zielona Góra (drugi: Gorzów Wlkp., zz-gorzowwielkopolski@wody.gov.pl).
+  - kind: WATER_AUTHORITY
+    areaKey: "02"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni we Wrocławiu
+    email: zz-wroclaw@wody.gov.pl
+    electronicAddress: /pgwwp-wr/zzwroclaw
+
+  - kind: WATER_AUTHORITY
+    areaKey: "04"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Toruniu
+    email: zz-torun@wody.gov.pl
+    electronicAddress: /pgwwp-gd/zztorun
+
+  - kind: WATER_AUTHORITY
+    areaKey: "06"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Zamościu
+    email: zz-zamosc@wody.gov.pl
+    electronicAddress: /pgwwp-lu/zzzamosc
+
+  - kind: WATER_AUTHORITY
+    areaKey: "08"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Zielonej Górze
+    email: zz-zielonagora@wody.gov.pl
+    electronicAddress: /pgwwp-wr/zzzielgora
+
+  - kind: WATER_AUTHORITY
+    areaKey: "10"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Sieradzu
+    email: zz-sieradz@wody.gov.pl
+    electronicAddress: /pgwwp-po/zzsieradz
+
+  - kind: WATER_AUTHORITY
+    areaKey: "12"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Krakowie
+    email: zz-krakow@wody.gov.pl
+    electronicAddress: /pgwwp-kr/zzkrakow
+
+  - kind: WATER_AUTHORITY
+    areaKey: "14"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Warszawie
+    email: zz-warszawa@wody.gov.pl
+    electronicAddress: /pgwwp-wa/zzwarszawa
+
+  - kind: WATER_AUTHORITY
+    areaKey: "16"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Opolu
+    email: zz-opole@wody.gov.pl
+    electronicAddress: /pgwwp-gl/zzopole
+
+  - kind: WATER_AUTHORITY
+    areaKey: "18"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Krośnie
+    email: zz-krosno@wody.gov.pl
+    electronicAddress: /pgwwp-rz/zzkrosno
+
+  - kind: WATER_AUTHORITY
+    areaKey: "20"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Białymstoku
+    email: zz-bialystok@wody.gov.pl
+    electronicAddress: /pgwwp-bi/zzbialysto
+
+  - kind: WATER_AUTHORITY
+    areaKey: "22"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Gdańsku
+    email: zz-gdansk@wody.gov.pl
+    electronicAddress: /pgwwp-gd/zzgdansk
+
+  - kind: WATER_AUTHORITY
+    areaKey: "24"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Katowicach
+    email: zz-katowice@wody.gov.pl
+    electronicAddress: /pgwwp-gl/zzkatowice
+
+  - kind: WATER_AUTHORITY
+    areaKey: "26"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Kielcach
+    email: zz-kielce@wody.gov.pl
+    electronicAddress: /pgwwp-kr/zzkielce
+
+  - kind: WATER_AUTHORITY
+    areaKey: "28"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Olsztynie
+    email: zz-olsztyn@wody.gov.pl
+    electronicAddress: /pgwwp-bi/zzolsztyn
+
+  - kind: WATER_AUTHORITY
+    areaKey: "30"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Poznaniu
+    email: zz-poznan@wody.gov.pl
+    electronicAddress: /pgwwp-po/zzpoznan
+
+  - kind: WATER_AUTHORITY
+    areaKey: "32"
+    name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Szczecinie
+    email: zz-szczecin@wody.gov.pl
+    electronicAddress: /pgwwp-sz/zzszczecin
+
+  # Zarządy parków krajobrazowych (w rejestrze; zasady nie kierują do nich spraw). W kujawsko-pomorskim,
+  # podlaskim i warmińsko-mazurskim nie ma jednego zarządu: wybrany zespół obejmujący najwięcej parków
+  # albo region stolicy województwa.
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "02"
+    name: Dolnośląski Zespół Parków Krajobrazowych
+    email: wroclaw@dzpk.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "04"
+    name: Zespół Parków Krajobrazowych nad Dolną Wisłą
+    email: sekretariat@dolwislapark.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "06"
+    name: Zespół Lubelskich Parków Krajobrazowych
+    email: sekretariat.zlpk@lubelskie.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "08"
+    name: Zespół Parków Krajobrazowych Województwa Lubuskiego
+    email: sekretariat@zpkwl.gorzow.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "10"
+    name: Zespół Parków Krajobrazowych Województwa Łódzkiego
+    email: info@parkilodzkie.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "12"
+    name: Zespół Parków Krajobrazowych Województwa Małopolskiego
+    email: sekretariat@zpkwm.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "14"
+    name: Mazowiecki Zespół Parków Krajobrazowych
+    email: sekretariat@parkiotwock.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "16"
+    name: Zespół Opolskich Parków Krajobrazowych
+    email: kontakt@zopk.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "18"
+    name: Zespół Karpackich Parków Krajobrazowych w Krośnie
+    email: poczta@parkikrosno.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "20"
+    name: Park Krajobrazowy Puszczy Knyszyńskiej
+    email: sekretariat@pkpk.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "22"
+    name: Pomorski Zespół Parków Krajobrazowych w Słupsku
+    email: biuro@pomorskieparki.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "24"
+    name: Zespół Parków Krajobrazowych Województwa Śląskiego
+    email: biurozpk@zpk.com.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "26"
+    name: Zespół Świętokrzyskich i Nadnidziańskich Parków Krajobrazowych
+    email: sekretariat@pk.kielce.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "28"
+    name: Zespół Parków Krajobrazowych Pojezierza Iławskiego i Wzgórz Dylewskich
+    email: zpk@zpk.warmia.mazury.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "30"
+    name: Zespół Parków Krajobrazowych Województwa Wielkopolskiego
+    email: sekretariat@zpkww.pl
+
+  - kind: LANDSCAPE_PARKS_AUTHORITY
+    areaKey: "32"
+    name: Zespół Parków Krajobrazowych Województwa Zachodniopomorskiego
+    email: sekretariat@zpkwz.pl
+
+  # Drogi krajowe: oddziały GDDKiA (gov.pl/web/gddkia-<miasto>/dane-teleadresowe).
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:02"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział we Wrocławiu
+    email: sekretariatwroclaw@gddkia.gov.pl
+    electronicAddress: /GDDKiA_Wroclaw/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:04"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Bydgoszczy
+    email: sekretariatbydgoszcz@gddkia.gov.pl
+    electronicAddress: /GDDKiA_Bydgoszcz/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:06"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Lublinie
+    email: sekretariatlublin@gddkia.gov.pl
+    electronicAddress: /GDDKiA_Lublin/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:08"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Zielonej Górze
+    email: sekretariatzielonagora@gddkia.gov.pl
+    electronicAddress: /GDDKiA-ZG/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:10"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Łodzi
+    email: sekretariatlodz@gddkia.gov.pl
+    electronicAddress: /GDDKiA_LOD/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:12"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Krakowie
+    email: sekretariatkrakow@gddkia.gov.pl
+    electronicAddress: /gddkia_kra/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:14"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Warszawie
+    email: sekretariatwarszawa@gddkia.gov.pl
+    electronicAddress: /gddkia_owa/SkrytkaESP
+
+  # na stronie tekst linku sekretariatopole@, a mailto sekretariat_opole@ (obie formy w dokumentach GDDKiA)
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:16"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Opolu
+    email: sekretariatopole@gddkia.gov.pl
+    electronicAddress: /gddkiaopole/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:18"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Rzeszowie
+    email: sekretariatrzeszow@gddkia.gov.pl
+    electronicAddress: /gddkia_rzeszow/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:20"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Białymstoku
+    email: sekretariatbialystok@gddkia.gov.pl
+    electronicAddress: /gddkia_bialystok/SkrytkaESP
+
+  # na stronie tekst linku sekretariatgdansk@, a mailto sekretariat_gdansk@ (obie formy w dokumentach GDDKiA)
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:22"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Gdańsku
+    email: sekretariatgdansk@gddkia.gov.pl
+    electronicAddress: /gddkia_gdansk/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:24"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Katowicach
+    email: sekretariatkatowice@gddkia.gov.pl
+    electronicAddress: /gddkia-katowice/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:26"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Kielcach
+    email: sekretariatkielce@gddkia.gov.pl
+    electronicAddress: /GDDKIA_ODDZIAL_KIELCE/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:28"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Olsztynie
+    email: sekretariatolsztyn@gddkia.gov.pl
+    electronicAddress: /gddkia_olsztyn/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:30"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Poznaniu
+    email: sekretariatpoznan@gddkia.gov.pl
+    electronicAddress: /gddkia_poznan/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "NATIONAL:32"
+    name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Szczecinie
+    email: sekretariatszczecin@gddkia.gov.pl
+    electronicAddress: /gddkia_szczecin/SkrytkaESP
+
+  # Drogi wojewódzkie: zarządy dróg wojewódzkich (strony kontaktowe i BIP). Bez wpisu sprawa idzie do
+  # urzędu marszałkowskiego z pliku jst.yaml.
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:02"
+    name: Dolnośląska Służba Dróg i Kolei we Wrocławiu
+    email: kancelaria@dsdik.wroc.pl
+    electronicAddress: /DSDiK/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:04"
+    name: Zarząd Dróg Wojewódzkich w Bydgoszczy
+    email: zdw.byd@zdw-bydgoszcz.pl
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:06"
+    name: Zarząd Dróg Wojewódzkich w Lublinie
+    email: sekretariat@zdw.lublin.pl
+    electronicAddress: /ZDWwLublinie/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:08"
+    name: Zarząd Dróg Wojewódzkich w Zielonej Górze
+    email: zdw@zdw.zgora.pl
+    electronicAddress: /ZDWZG/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:10"
+    name: Zarząd Dróg Wojewódzkich w Łodzi
+    email: sekretariat@zdw.lodz.pl
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:12"
+    name: Zarząd Dróg Wojewódzkich w Krakowie
+    email: sekretariat@zdw.krakow.pl
+    electronicAddress: /ZDW/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:14"
+    name: Mazowiecki Zarząd Dróg Wojewódzkich w Warszawie
+    email: dyrekcja@mzdw.pl
+    electronicAddress: /mzdw_wawa/Domyslna
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:16"
+    name: Zarząd Dróg Wojewódzkich w Opolu
+    email: sekretariat@zdw.opole.pl
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:18"
+    name: Podkarpacki Zarząd Dróg Wojewódzkich w Rzeszowie
+    email: biuro@pzdw.pl
+    electronicAddress: /PZDWRzeszow/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:20"
+    name: Podlaski Zarząd Dróg Wojewódzkich w Białymstoku
+    email: sekretariat@pzdw.podlaskie.eu
+    electronicAddress: /PZDWBialystok/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:22"
+    name: Zarząd Dróg Wojewódzkich w Gdańsku
+    email: sekretariat@zdwgdansk.pl
+    electronicAddress: /zdwgdansk/SkrytkaESP
+
+  # ZDW Katowice: e-mail tylko dla mediów (zdw.katowice.pl/kontakt), korespondencja przez e-Doręczenia
+  # AE:PL-57747-63669-CDEHT-15 — bez adresu sprawa idzie do Urzędu Marszałkowskiego Województwa Śląskiego (jst.yaml)
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:24"
+    name: Zarząd Dróg Wojewódzkich w Katowicach
+    email:
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:26"
+    name: Świętokrzyski Zarząd Dróg Wojewódzkich w Kielcach
+    email: szdw@szdw.kielce.com.pl
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:28"
+    name: Zarząd Dróg Wojewódzkich w Olsztynie
+    email: kancelaria@zdw.olsztyn.pl
+    electronicAddress: /ZDW_Olsztyn/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:30"
+    name: Wielkopolski Zarząd Dróg Wojewódzkich w Poznaniu
+    email: poczta@wzdw.pl
+    electronicAddress: /wzdw/SkrytkaESP
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "VOIVODESHIP:32"
+    name: Zachodniopomorski Zarząd Dróg Wojewódzkich w Koszalinie
+    email: zzdw@zzdw.koszalin.pl
+    electronicAddress: /ZZDW/SkrytkaESP
+
+  # Drogi powiatowe i gminne: bez wpisu sprawa idzie do starostwa / urzędu gminy z pliku jst.yaml.
+  - kind: ROAD_AUTHORITY
+    areaKey: "COUNTY:2661"
+    name: Miejski Zarząd Dróg w Kielcach
+    email:
+
+  - kind: ROAD_AUTHORITY
+    areaKey: "MUNICIPAL:266101"
+    name: Miejski Zarząd Dróg w Kielcach
+    email:
+
+  # Parki narodowe: kody INSPIRE z usługi GDOŚ (WFS GDOS:ParkiNarodowe), adresy ze stron „Informacje kontaktowe”
+  # parków. Otulina ma w GDOŚ ten sam kod co park, ale system ją pomija, bo otulina nie należy do parku.
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.19
+    name: Babiogórski Park Narodowy
+    email: park@bgpn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.8
+    name: Białowieski Park Narodowy
+    email: bpn@bpn.com.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.22
+    name: Biebrzański Park Narodowy
+    email: sekretariat@biebrza.org.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.7
+    name: Bieszczadzki Park Narodowy
+    email: dyrekcja@bdpn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.18
+    name: Drawieński Park Narodowy
+    email: dpn@dpn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.21
+    name: Gorczański Park Narodowy
+    email: gpn@gorcepn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.9
+    name: Kampinoski Park Narodowy
+    email: dyrekcja@kampinoski-pn.gov.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.11
+    name: Karkonoski Park Narodowy
+    email: sekretariat@kpnmab.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.16
+    name: Magurski Park Narodowy
+    email: mpn@magurskipn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.10
+    name: Narwiański Park Narodowy
+    email: npn@npn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.1
+    name: Ojcowski Park Narodowy
+    email: opn@opn.com.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.3
+    name: Park Narodowy Bory Tucholskie
+    email: sekretariat@pnbt.com.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.15
+    name: Park Narodowy Gór Stołowych
+    email: pngs@pngs.com.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.23
+    name: Park Narodowy Ujście Warty
+    email: sekretariat@pnujsciewarty.gov.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.5
+    name: Pieniński Park Narodowy
+    email: biuro@pieninypn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.12
+    name: Poleski Park Narodowy
+    email: poleskipn@poleskipn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.17
+    name: Roztoczański Park Narodowy
+    email: sekretariat@roztoczanskipn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.24
+    name: Słowiński Park Narodowy
+    email: sekretariat@slowinskipn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.14
+    name: Tatrzański Park Narodowy
+    email: sekretariat@tpn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.20
+    name: Wielkopolski Park Narodowy
+    email: sekretariat@wielkopolskipn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.2
+    name: Wigierski Park Narodowy
+    email: wigry_pn@wigry.org.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.4
+    name: Woliński Park Narodowy
+    email: sekretariat@wolinpn.pl
+
+  - kind: NATIONAL_PARK
+    areaKey: PL.ZIPOP.1393.PN.6
+    name: Świętokrzyski Park Narodowy
+    email: dyrekcja@swietokrzyskipn.org.pl

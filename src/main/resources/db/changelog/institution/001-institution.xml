@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="createInstitutionTable" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="institution"/>
+            </not>
+        </preConditions>
+        <createTable tableName="institution">
+            <column name="id" type="varchar(36)">
+                <constraints primaryKey="true" primaryKeyName="pk_institution"/>
+            </column>
+            <column name="kind" type="varchar(40)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="area_key" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="name" type="varchar(300)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="varchar(254)"/>
+            <column name="electronic_address" type="varchar(120)"/>
+            <column name="source" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email_status" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="institution" columnNames="kind, area_key"
+                             constraintName="uq_institution_kind_area"/>
+        <createIndex tableName="institution" indexName="idx_institution_area_key">
+            <column name="area_key"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>
