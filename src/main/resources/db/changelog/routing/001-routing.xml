@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="createRoutingEventTable" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="routing_event"/>
+            </not>
+        </preConditions>
+        <createTable tableName="routing_event">
+            <column name="id" type="varchar(36)">
+                <constraints primaryKey="true" primaryKeyName="pk_routing_event"/>
+            </column>
+            <column name="report_id" type="varchar(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sequence" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="step" type="varchar(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="outcome" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="details" type="clob">
+                <constraints nullable="false"/>
+            </column>
+            <column name="duration_millis" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="occurred_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="routing_event" columnNames="report_id, sequence"
+                             constraintName="uq_routing_event_sequence"/>
+    </changeSet>
+
+    <changeSet id="createRoutingDecisionTable" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="routing_decision"/>
+            </not>
+        </preConditions>
+        <createTable tableName="routing_decision">
+            <column name="report_id" type="varchar(36)">
+                <constraints primaryKey="true" primaryKeyName="pk_routing_decision"/>
+            </column>
+            <column name="outcome" type="varchar(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reason" type="varchar(48)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="legal_basis" type="varchar(200)"/>
+            <column name="elapsed_millis" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="decided_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>
