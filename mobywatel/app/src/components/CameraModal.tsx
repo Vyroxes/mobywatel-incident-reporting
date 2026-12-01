@@ -5,17 +5,18 @@ import { CameraView } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { MockupBadge } from './Mockup';
-import { coordsFromExif, coordsFromJpeg } from '../coords';
+import { coordsFromExif, coordsFromFile } from '../coords';
 import type { Photo } from '../report';
 
 const QUALITY = 0.5;
 
 type Props = { visible: boolean; onPhoto: (photo: Photo) => void; onClose: () => void };
 
-/**
- * Pełnoekranowy aparat z migawką i przyciskiem wyboru zdjęcia z biblioteki telefonu.
- * Zdjęcie z biblioteki wraca z miejscem z metadanych EXIF (jeśli je ma); miejsce zdjęcia z aparatu ustala GPS telefonu.
- */
+function toPhoto(data: string, exif: Record<string, unknown> | null | undefined): Photo {
+  const base64 = data.replace(/^data:[^,]*,/, '');
+  return { base64, coords: coordsFromExif(exif) ?? coordsFromFile(base64) };
+}
+
 export default function CameraModal({ visible, onPhoto, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const camera = useRef<CameraView>(null);
@@ -25,9 +26,8 @@ export default function CameraModal({ visible, onPhoto, onClose }: Props) {
     if (busy) return;
     setBusy(true);
     try {
-      const pic = await camera.current?.takePictureAsync({ quality: QUALITY, base64: true });
-      // W przeglądarce expo-camera zwraca data URL („data:image/jpeg;base64,…”), na telefonie sam base64.
-      if (pic?.base64) onPhoto({ base64: pic.base64.replace(/^data:[^,]*,/, ''), fromCamera: true, embedded: null });
+      const pic = await camera.current?.takePictureAsync({ quality: QUALITY, base64: true, exif: true });
+      if (pic?.base64) onPhoto(toPhoto(pic.base64, pic.exif));
     } finally {
       setBusy(false);
     }
@@ -40,9 +40,7 @@ export default function CameraModal({ visible, onPhoto, onClose }: Props) {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: QUALITY, base64: true, exif: true });
       const asset = result.assets?.[0];
       if (result.canceled || !asset?.base64) return;
-      // Telefon oddaje EXIF w polu `exif`; przeglądarka nie, ale jej base64 to surowy plik z metadanymi.
-      const embedded = coordsFromExif(asset.exif) ?? coordsFromJpeg(asset.base64);
-      onPhoto({ base64: asset.base64, fromCamera: false, embedded });
+      onPhoto(toPhoto(asset.base64, asset.exif));
     } finally {
       setBusy(false);
     }

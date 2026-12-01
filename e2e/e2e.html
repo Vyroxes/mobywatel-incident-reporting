@@ -94,19 +94,11 @@
   </div>
 </div>
 <script>
-  // Pozycja telefonu w teście: las koło Bliżyna (Nadleśnictwo Suchedniów). Zdjęcie wybiera się z dysku.
-  const POSITION = { latitude: 51.08, longitude: 20.78 };
   const app = document.getElementById('app');
 
   app.addEventListener('load', () => prepare(app.contentWindow));
 
   function prepare(w) {
-    const fix = () => ({ coords: { ...POSITION, accuracy: 8, altitude: null, altitudeAccuracy: null, heading: null, speed: null }, timestamp: Date.now() });
-    const geo = w.navigator.geolocation;
-    geo.getCurrentPosition = ok => setTimeout(() => ok(fix()), 300);
-    geo.watchPosition = ok => { setTimeout(() => ok(fix()), 300); return 1; };
-    geo.clearWatch = () => {};
-
     // Licznik startuje w chwili wysłania zgłoszenia (POST z telefonu).
     const request = w.fetch.bind(w);
     w.fetch = (resource, init = {}) => {

@@ -45,8 +45,13 @@ function signed(value: unknown, ref: unknown, negativeRef: string): number | nul
   return ref.toUpperCase().startsWith(negativeRef) ? -Math.abs(degrees) : Math.abs(degrees);
 }
 
-/** Blok EXIF (APP1) leży na początku pliku i ma najwyżej 64 KB — nie dekodujemy całego zdjęcia. */
-const HEAD_BASE64_CHARS = 128 * 1024;
+/** W JPEG blok EXIF (APP1) leży na początku pliku i ma najwyżej 64 KB — nie dekodujemy całego zdjęcia. */
+const HEAD_BYTES = 96 * 1024;
+const PNG_SIGNATURE = 0x89504e47; // „\x89PNG”
+const PNG_SIGNATURE_BYTES = 8;
+const PNG_CHUNK_HEADER_BYTES = 8; // długość danych i typ
+const PNG_CRC_BYTES = 4;
+const PNG_EXIF = 0x65584966; // „eXIf”
 const SOI = 0xffd8;
 const APP1 = 0xffe1;
 const SOS = 0xffda;
@@ -60,34 +65,54 @@ const GPS_LONGITUDE_REF = 3;
 const GPS_LONGITUDE = 4;
 
 /**
- * GPS z bajtów JPEG (base64). W przeglądarce picker oddaje surowy plik, ale bez pola `exif`, więc czytamy je sami:
- * segment APP1 „Exif” → nagłówek TIFF → IFD0 → wskaźnik GPS → szerokość i długość (3 × RATIONAL) z półkulą.
- * Inny format niż JPEG, brak GPS albo uszkodzony plik → null.
+ * GPS z bajtów JPEG albo PNG (base64, bez „data:…,”) — tylko te formaty przyjmuje API. W przeglądarce picker oddaje
+ * surowy plik, ale bez pola `exif`, więc czytamy je sami: segment APP1 „Exif” (JPEG) albo blok `eXIf` (PNG)
+ * → nagłówek TIFF → IFD0 → wskaźnik GPS → szerokość i długość (3 × RATIONAL) z półkulą.
+ * Inny format, brak GPS albo uszkodzony plik → null.
  */
-export function coordsFromJpeg(base64: string): Coords | null {
+export function coordsFromFile(base64: string): Coords | null {
   try {
-    const bytes = headBytes(base64);
-    const tiff = exifTiffStart(bytes);
-    return tiff < 0 ? null : gpsCoords(new DataView(bytes.buffer), tiff);
+    const head = bytesAt(base64, 0, HEAD_BYTES);
+    if (head.getUint32(0) === PNG_SIGNATURE) {
+      const exif = pngExif(base64);
+      return exif && gpsCoords(exif, 0);
+    }
+    const tiff = jpegTiffStart(head);
+    return tiff < 0 ? null : gpsCoords(head, tiff);
   } catch {
     return null;
   }
 }
 
-function headBytes(base64: string): Uint8Array {
-  const data = base64.replace(/^data:[^,]*,/, '');
-  const head = data.slice(0, HEAD_BASE64_CHARS - (HEAD_BASE64_CHARS % 4));
-  return Uint8Array.from(atob(head), (char) => char.charCodeAt(0));
+/** Fragment pliku (krótszy, gdy plik się kończy). Dekodujemy tylko potrzebne czwórki znaków base64 (po 3 bajty). */
+function bytesAt(base64: string, offset: number, length: number): DataView {
+  const first = Math.floor(offset / 3);
+  const end = Math.ceil((offset + length) / 3);
+  const skip = offset - first * 3;
+  const text = atob(base64.slice(first * 4, end * 4)).slice(skip, skip + length);
+  return new DataView(Uint8Array.from(text, (char) => char.charCodeAt(0)).buffer);
+}
+
+/** Dane bloku `eXIf` albo null. Blok może leżeć też za danymi obrazu, więc przechodzimy po nagłówkach całego pliku. */
+function pngExif(base64: string): DataView | null {
+  for (let offset = PNG_SIGNATURE_BYTES; ;) {
+    const header = bytesAt(base64, offset, PNG_CHUNK_HEADER_BYTES);
+    if (header.byteLength < PNG_CHUNK_HEADER_BYTES) return null;
+    const length = header.getUint32(0);
+    const data = offset + PNG_CHUNK_HEADER_BYTES;
+    if (header.getUint32(4) === PNG_EXIF) return bytesAt(base64, data, length);
+    offset = data + length + PNG_CRC_BYTES;
+  }
 }
 
 /** Pozycja nagłówka TIFF wewnątrz segmentu APP1 „Exif” albo -1. */
-function exifTiffStart(bytes: Uint8Array): number {
-  const view = new DataView(bytes.buffer);
+function jpegTiffStart(view: DataView): number {
   if (view.getUint16(0) !== SOI) return -1;
-  for (let offset = 2; offset + 4 <= bytes.length;) {
+  for (let offset = 2; offset + 4 <= view.byteLength;) {
     const marker = view.getUint16(offset);
     if ((marker & 0xff00) !== 0xff00 || marker === SOS) return -1;
-    if (marker === APP1 && EXIF_SIGNATURE.every((b, i) => bytes[offset + 4 + i] === b)) return offset + 10;
+    const data = offset + 4;
+    if (marker === APP1 && EXIF_SIGNATURE.every((b, i) => view.getUint8(data + i) === b)) return data + EXIF_SIGNATURE.length;
     offset += 2 + view.getUint16(offset + 2);
   }
   return -1;

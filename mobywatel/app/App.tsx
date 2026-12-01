@@ -1,26 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MockupWatermark } from './src/components/Mockup';
 import { notInMockup } from './src/components/List';
 import CameraModal from './src/components/CameraModal';
-import LocationPicker, { MissingLocation } from './src/components/LocationPicker';
+import LocationPicker from './src/components/LocationPicker';
 import ReportStatus, { ReportState } from './src/components/ReportStatus';
 import TabBar, { Tab } from './src/components/TabBar';
 import { DocumentsScreen, MoreScreen, QrScreen, SearchScreen, ServicesScreen } from './src/screens/Screens';
 import ReportDetailsScreen from './src/screens/ReportDetailsScreen';
 import ViolationScreen from './src/screens/ViolationScreen';
-import { Photo, photoCoords, prepareReport, ReportError, sendReport } from './src/report';
+import { Photo, prepareReport, ReportError, sendReport } from './src/report';
 import type { Coords } from './src/coords';
 import { Service, VIOLATION_ID } from './src/services';
 import { colors } from './src/theme';
 
 /** Ekran nałożony na zakładki: „Naruszenie środowiskowe” (przycisk zgłoszenia + moje zgłoszenia) albo podgląd jednego zgłoszenia. */
 type Overlay = { kind: 'none' } | { kind: 'violation' } | { kind: 'details'; id: string };
-
-/** Zdjęcie czeka na wskazanie miejsca (brak metadanych albo GPS); `start` to ostatnia znana pozycja telefonu. */
-type Picking = { photo: string; reason: MissingLocation; start: Coords | null };
 
 const errorMessage = (e: unknown) => (e instanceof ReportError ? e.message : 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.');
 
@@ -30,9 +27,8 @@ export default function App() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [report, setReport] = useState<ReportState>({ kind: 'idle' });
   const [refreshKey, setRefreshKey] = useState(0);
-  const [picking, setPicking] = useState<Picking | null>(null);
-  const position = useRef<Promise<Coords | null>>(Promise.resolve(null));
-  const lastKnown = useRef<Coords | null>(null);
+  /** Zdjęcie (base64) bez miejsca w metadanych czeka, aż użytkownik je wskaże. */
+  const [picking, setPicking] = useState<string | null>(null);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -53,26 +49,18 @@ export default function App() {
 
   async function onNewReport() {
     try {
-      const prepared = await prepareReport();
-      position.current = prepared.position;
-      prepared.position.then((here) => {
-        if (here) lastKnown.current = here;
-      });
+      await prepareReport();
       setCameraOpen(true);
     } catch (e) {
       setReport({ kind: 'error', message: errorMessage(e) });
     }
   }
 
-  /** Aparat → GPS telefonu, plik → metadane zdjęcia; gdy ich brak, użytkownik wskazuje miejsce. */
-  async function onPhoto(photo: Photo) {
+  /** Miejsce tylko z metadanych zdjęcia; gdy ich brak, wskazuje je użytkownik. */
+  function onPhoto({ base64, coords }: Photo) {
     setCameraOpen(false);
-    // Na GPS po zdjęciu z aparatu można poczekać kilka sekund; metadane z pliku są od razu.
-    if (photo.fromCamera) setReport({ kind: 'sending' });
-    const coords = await photoCoords(photo, position.current);
-    if (coords) return send(photo.base64, coords);
-    setReport({ kind: 'idle' });
-    setPicking({ photo: photo.base64, reason: photo.fromCamera ? 'no-gps' : 'no-exif', start: lastKnown.current });
+    if (coords) send(base64, coords);
+    else setPicking(base64);
   }
 
   async function send(base64: string, coords: Coords) {
@@ -123,12 +111,7 @@ export default function App() {
         <MockupWatermark />
       </View>
       {picking && (
-        <LocationPicker
-          reason={picking.reason}
-          start={picking.start}
-          onCancel={() => setPicking(null)}
-          onConfirm={(coords) => send(picking.photo, coords)}
-        />
+        <LocationPicker onCancel={() => setPicking(null)} onConfirm={(coords) => send(picking, coords)} />
       )}
       <CameraModal visible={cameraOpen} onPhoto={onPhoto} onClose={() => setCameraOpen(false)} />
       <ReportStatus state={report} onClose={() => setReport({ kind: 'idle' })} />

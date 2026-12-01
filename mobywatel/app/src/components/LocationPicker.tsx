@@ -6,37 +6,26 @@ import Screen from './Screen';
 import MapPicker from './MapPicker';
 import { Coords, formatCoords, parseCoords } from '../coords';
 import { searchAddress } from '../geocode';
-import { locate } from '../report';
 import { colors, radius } from '../theme';
 
-/** Dlaczego trzeba wskazać miejsce: zdjęcie z pliku bez metadanych albo aparat bez GPS. */
-export type MissingLocation = 'no-exif' | 'no-gps';
-
 type Props = {
-  reason: MissingLocation;
-  /** Ostatnia znana pozycja telefonu — tylko środek mapy na start, nie pinezka. */
-  start: Coords | null;
   onCancel: () => void;
   onConfirm: (coords: Coords) => void;
 };
 
+/** Środek mapy na start, nie pinezka. */
 const KIELCE: Coords = { latitude: 50.8703, longitude: 20.6275 };
 
-const LEAD: Record<MissingLocation, string> = {
-  'no-exif': 'Zdjęcie nie ma zapisanej lokalizacji. Użyj lokalizacji telefonu albo wskaż miejsce zdarzenia na mapie.',
-  'no-gps': 'Nie udało się ustalić lokalizacji telefonu. Wskaż miejsce zdarzenia na mapie.',
-};
-
 /**
- * „Miejsce zdarzenia”: nakładka w aplikacji (nie nowe okno). Miejsce można ustalić GPS-em, wyszukać adres,
- * wpisać współrzędne albo postawić pinezkę na mapie; wysyłka dopiero po wskazaniu miejsca.
+ * „Miejsce zdarzenia”, gdy zdjęcie nie ma go w metadanych: nakładka w aplikacji (nie nowe okno). Miejsce wskazuje się
+ * pinezką na mapie, współrzędnymi albo adresem; wysyłka dopiero po wskazaniu miejsca.
  */
-export default function LocationPicker({ reason, start, onCancel, onConfirm }: Props) {
+export default function LocationPicker({ onCancel, onConfirm }: Props) {
   const insets = useSafeAreaInsets();
-  const [center, setCenter] = useState<Coords>(start ?? KIELCE);
+  const [center, setCenter] = useState<Coords>(KIELCE);
   const [pin, setPin] = useState<Coords | null>(null);
   const [query, setQuery] = useState('');
-  const [busy, setBusy] = useState<'gps' | 'search' | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   function place(coords: Coords) {
@@ -50,22 +39,14 @@ export default function LocationPicker({ reason, start, onCancel, onConfirm }: P
     setMessage(null);
   }
 
-  async function locateMe() {
-    setBusy('gps');
-    const here = await locate();
-    setBusy(null);
-    if (here) place(here);
-    else setMessage('Nie udało się ustalić lokalizacji. Zezwól na nią w ustawieniach albo wskaż miejsce na mapie.');
-  }
-
   async function search() {
     const text = query.trim();
     if (!text || busy) return;
     const typed = parseCoords(text);
     if (typed) return place(typed);
-    setBusy('search');
+    setBusy(true);
     const found = await searchAddress(text).catch(() => null);
-    setBusy(null);
+    setBusy(false);
     if (found) place(found);
     else setMessage('Nie znaleziono takiego adresu. Spróbuj inaczej albo postaw pinezkę na mapie.');
   }
@@ -73,17 +54,9 @@ export default function LocationPicker({ reason, start, onCancel, onConfirm }: P
   return (
     <View style={[StyleSheet.absoluteFill, styles.root]}>
       <Screen title="Miejsce zdarzenia" backLabel="Wróć" onBack={onCancel} largeTitle={false} scrollable={false}>
-        <Text style={styles.lead}>{LEAD[reason]}</Text>
-
-        <Pressable
-          onPress={locateMe}
-          disabled={busy !== null}
-          style={({ pressed }) => [styles.locate, pressed && styles.pressed]}
-          accessibilityRole="button"
-        >
-          {busy === 'gps' ? <ActivityIndicator color={colors.link} /> : <Ionicons name="locate" size={20} color={colors.link} />}
-          <Text style={styles.locateText}>Użyj mojej lokalizacji</Text>
-        </Pressable>
+        <Text style={styles.lead}>
+          Zdjęcie nie ma zapisanej lokalizacji. Postaw pinezkę na mapie albo wpisz współrzędne lub adres.
+        </Text>
 
         <View style={styles.search}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
@@ -98,7 +71,7 @@ export default function LocationPicker({ reason, start, onCancel, onConfirm }: P
             style={styles.input}
             accessibilityLabel="Adres albo współrzędne"
           />
-          {busy === 'search' ? (
+          {busy ? (
             <ActivityIndicator color={colors.link} />
           ) : (
             <Pressable onPress={search} hitSlop={8} accessibilityRole="button">
@@ -131,14 +104,9 @@ export default function LocationPicker({ reason, start, onCancel, onConfirm }: P
 const styles = StyleSheet.create({
   root: { backgroundColor: colors.background },
   lead: { color: colors.textSecondary, fontSize: 15, lineHeight: 20, marginHorizontal: 4, marginTop: 4 },
-  locate: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start',
-    paddingVertical: 10, paddingHorizontal: 4, marginTop: 8,
-  },
-  locateText: { color: colors.link, fontSize: 16, fontWeight: '600' },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.search,
-    borderRadius: radius.md, paddingHorizontal: 12, minHeight: 44,
+    borderRadius: radius.md, paddingHorizontal: 12, minHeight: 44, marginTop: 12,
   },
   input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
   searchButton: { color: colors.link, fontSize: 15, fontWeight: '600' },

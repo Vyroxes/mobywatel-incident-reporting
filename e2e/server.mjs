@@ -1,6 +1,6 @@
 // Stanowisko do nagrania testu end-to-end: telefon (Expo web) obok Mailpita i logów Springa.
-// Strona i aplikacja mają ten sam adres (localhost:8098), więc strona może podać
-// lokalizację „telefonu” i zmierzyć czas od wysłania zgłoszenia do maila.
+// Strona i aplikacja mają ten sam adres (localhost:8098), więc strona może zmierzyć czas
+// od wysłania zgłoszenia do maila.
 // Okienko poczty ma własny adres (localhost:8097): Mailpit i strona sprawy z linku w mailu pod jednym
 // adresem, więc linki do sprawy i do mapy otwierają się w tym samym okienku zamiast w nowej karcie.
 // Bez zależności. Uruchomienie w Dockerze: e2e/compose.yaml.
