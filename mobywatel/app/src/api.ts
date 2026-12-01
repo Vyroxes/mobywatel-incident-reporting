@@ -7,6 +7,7 @@ export type Category = 'WASTE' | 'WATER' | 'NATURE' | 'AIR' | 'ENERGY' | 'ROAD_D
 export type ReportStatus =
   | 'RECEIVED' | 'PROCESSING' | 'DELEGATED' | 'ACCEPTED' | 'RESOLVED' | 'NEEDS_REVIEW' | 'EMERGENCY' | 'NOT_PUBLIC_ROAD' | 'REJECTED';
 export type DelegationStatus = 'PENDING' | 'NO_ADDRESS' | 'SEND_FAILED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CLOSED';
+export type DeliveryChannel = 'E_DELIVERY' | 'EMAIL';
 
 export type Delegation = {
   id: string;
@@ -14,6 +15,7 @@ export type Delegation = {
   institutionKind: string;
   reason: string;
   status: DelegationStatus;
+  channel: DeliveryChannel | null;
   sentAt: string | null;
   respondedAt: string | null;
   rejectionReason: string | null;

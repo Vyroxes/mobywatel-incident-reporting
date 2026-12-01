@@ -50,6 +50,11 @@ class ReportLifecycleApiTest extends AbstractOfflineIntegrationTest {
     private static final String FOREST_DISTRICT_CODE = "16-15";
     private static final String FOREST_DISTRICT_NAME = "Nadleśnictwo Suchedniów";
     private static final String FALLBACK_NAME = "Odbiorca zapasowy";
+    private static final String MUNICIPALITY_CODE = "261005";
+    private static final String MUNICIPALITY_NAME = "Urząd Miasta i Gminy w Suchedniowie";
+    private static final String WATER_AUTHORITY_NAME = "Wody Polskie, Zarząd Zlewni w Kielcach";
+    private static final String NO_EMAIL = null;
+    private static final String NO_ELECTRONIC_ADDRESS = null;
     private static final Duration ROUTING_TIMEOUT = Duration.ofSeconds(15);
     private static final String TOKEN_PARAMETER = "token=";
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -61,8 +66,70 @@ class ReportLifecycleApiTest extends AbstractOfflineIntegrationTest {
     void registerInstitutions() {
         when(emailDomainCheck.check(any())).thenReturn(EmailStatus.DOMAIN_OK);
         register(InstitutionKey.of(InstitutionKind.FOREST_DISTRICT, FOREST_DISTRICT_CODE), FOREST_DISTRICT_NAME,
-                "suchedniow@radom.lasy.gov.pl");
-        register(InstitutionKey.of(InstitutionKind.FALLBACK, "DEFAULT"), FALLBACK_NAME, "zapasowy@example.gov.pl");
+                "suchedniow@radom.lasy.gov.pl", NO_ELECTRONIC_ADDRESS);
+        register(InstitutionKey.of(InstitutionKind.FALLBACK, "DEFAULT"), FALLBACK_NAME, "zapasowy@example.gov.pl",
+                NO_ELECTRONIC_ADDRESS);
+        register(InstitutionKey.of(InstitutionKind.MUNICIPALITY, MUNICIPALITY_CODE), MUNICIPALITY_NAME,
+                "sekretariat@suchedniow.pl", "AE:PL-22750-91261-BRSFS-20");
+        register(InstitutionKey.of(InstitutionKind.WATER_AUTHORITY, "26"), WATER_AUTHORITY_NAME, NO_EMAIL,
+                "AE:PL-72620-19078-HHSWH-16");
+    }
+
+    @Test
+    void institutionWithAnElectronicDeliveryAddressGetsTheCaseByEDelivery() throws Exception {
+        // given
+        givenAiSees(Category.AIR);
+        givenStateForestInSuchedniow();
+        var user = pseudonym();
+
+        // when
+        var reportId = submit(user);
+        awaitStatus(reportId, user, "DELEGATED");
+
+        // then
+        mvc.perform(get("/api/v1/reports/{id}", reportId).header("X-User-Id", user).with(asMobywatel(READ)))
+                .andExpect(jsonPath("$.delegations.length()").value(1))
+                .andExpect(jsonPath("$.delegations[0].institutionName").value(MUNICIPALITY_NAME))
+                .andExpect(jsonPath("$.delegations[0].channel").value("E_DELIVERY"));
+    }
+
+    @Test
+    void failedEDeliveryIsSentByEmailToTheSameInstitution() throws Exception {
+        // given
+        givenAiSees(Category.AIR);
+        givenStateForestInSuchedniow();
+        givenEDeliveryIsDown();
+        var user = pseudonym();
+
+        // when
+        var reportId = submit(user);
+        awaitStatus(reportId, user, "DELEGATED");
+
+        // then
+        mvc.perform(get("/api/v1/reports/{id}", reportId).header("X-User-Id", user).with(asMobywatel(READ)))
+                .andExpect(jsonPath("$.delegations.length()").value(1))
+                .andExpect(jsonPath("$.delegations[0].institutionName").value(MUNICIPALITY_NAME))
+                .andExpect(jsonPath("$.delegations[0].channel").value("EMAIL"));
+    }
+
+    @Test
+    void institutionReachableOnlyByEDeliveryHandsTheCaseToTheFallbackRecipientWhenSendingFails() throws Exception {
+        // given
+        givenAiSees(Category.WATER);
+        givenStateForestInSuchedniow();
+        givenEDeliveryIsDown();
+        var user = pseudonym();
+
+        // when
+        var reportId = submit(user);
+        awaitStatus(reportId, user, "DELEGATED");
+
+        // then
+        mvc.perform(get("/api/v1/reports/{id}", reportId).header("X-User-Id", user).with(asMobywatel(READ)))
+                .andExpect(jsonPath("$.delegations[0].institutionName").value(WATER_AUTHORITY_NAME))
+                .andExpect(jsonPath("$.delegations[0].status").value("SEND_FAILED"))
+                .andExpect(jsonPath("$.delegations[1].institutionName").value(FALLBACK_NAME))
+                .andExpect(jsonPath("$.delegations[1].reason").value("FALLBACK_NO_ADDRESS"));
     }
 
     @Test
@@ -265,10 +332,15 @@ class ReportLifecycleApiTest extends AbstractOfflineIntegrationTest {
                         "PL.ZIPOP.1393.PK.1"))));
     }
 
-    private void register(InstitutionKey key, String name, String email) {
+    private void givenEDeliveryIsDown() {
+        when(electronicDelivery.send(any())).thenThrow(new IllegalStateException("e-Doręczenia niedostępne"));
+    }
+
+    private void register(InstitutionKey key, String name, String email, String electronicAddress) {
         if (institutions.findByKeys(List.of(key)).isEmpty()) {
             institutions.insertAll(List.of(Institution.create(UUID.randomUUID().toString(),
-                    new InstitutionDraft(key, name, email, null, InstitutionSource.FILE), Instant.now())));
+                    new InstitutionDraft(key, name, email, electronicAddress, InstitutionSource.FILE),
+                    Instant.now())));
         }
     }
 

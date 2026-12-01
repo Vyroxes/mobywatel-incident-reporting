@@ -23,7 +23,7 @@ public record InstitutionDraft(
         Objects.requireNonNull(source);
         name = isBlank(name) ? key.kind() + " " + key.areaKey() : truncated(name.strip());
         email = normalized(email).orElse(null);
-        electronicAddress = isBlank(electronicAddress) ? null : electronicAddress.strip();
+        electronicAddress = ElectronicDeliveryAddress.normalized(electronicAddress).orElse(null);
     }
 
     public EmailStatus initialEmailStatus() {

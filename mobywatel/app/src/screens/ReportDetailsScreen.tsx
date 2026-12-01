@@ -6,7 +6,7 @@ import MapPicker from '../components/MapPicker';
 import StatusBadge from '../components/StatusBadge';
 import { afterPhotoSource, ApiError, Delegation, Findings, PhotoSource, reportDetails, ReportDetails } from '../api';
 import { formatCoords } from '../coords';
-import { DELEGATION_STATUS, formatDate, PROTECTED_AREA, REASON, REPORT_STATUS, reportTitle } from '../i18n';
+import { DELEGATION_STATUS, DELIVERY_CHANNEL, formatDate, PROTECTED_AREA, REASON, REPORT_STATUS, reportTitle } from '../i18n';
 import { colors, radius } from '../theme';
 
 const REFRESH_EVERY_MS = 2_000;
@@ -121,12 +121,16 @@ function DelegationRow({ delegation }: { delegation: Delegation }) {
         {REASON[delegation.reason] && <Text style={styles.text}>{REASON[delegation.reason]}</Text>}
         <Text style={styles.meta}>
           {DELEGATION_STATUS[delegation.status]}
-          {delegation.sentAt ? ` · wysłano ${formatDate(delegation.sentAt)}` : ''}
+          {delegation.sentAt ? ` · wysłano ${sentVia(delegation)}${formatDate(delegation.sentAt)}` : ''}
         </Text>
         {delegation.rejectionReason && <Text style={styles.meta}>Odpowiedź: {delegation.rejectionReason}</Text>}
       </View>
     </View>
   );
+}
+
+function sentVia(delegation: Delegation) {
+  return delegation.channel ? `${DELIVERY_CHANNEL[delegation.channel]} ` : '';
 }
 
 type FindingsProps = { findings: Findings; elapsedMillis?: number; delegated: boolean; rejected: boolean };

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="renameEmailToAddressInDelegation" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="delegation" columnName="email"/>
+        </preConditions>
+        <renameColumn tableName="delegation" oldColumnName="email" newColumnName="address"
+                      columnDataType="varchar(254)"/>
+    </changeSet>
+
+    <changeSet id="addChannelColumnToDelegation" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="delegation" columnName="channel"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="delegation">
+            <column name="channel" type="varchar(20)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="addDeliveryReferenceColumnToDelegation" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="delegation" columnName="delivery_reference"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="delegation">
+            <column name="delivery_reference" type="varchar(100)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="fillChannelOfEmailedDelegations" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <sqlCheck expectedResult="0">
+                    select count(*) from delegation where channel is null and address is not null
+                </sqlCheck>
+            </not>
+        </preConditions>
+        <update tableName="delegation">
+            <column name="channel" value="EMAIL"/>
+            <where>channel is null and address is not null</where>
+        </update>
+    </changeSet>
+
+</databaseChangeLog>

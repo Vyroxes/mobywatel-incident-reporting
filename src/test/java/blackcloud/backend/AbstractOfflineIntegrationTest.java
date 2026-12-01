@@ -2,6 +2,7 @@ package blackcloud.backend;
 
 import blackcloud.backend.classification.infrastructure.CategoryClassifierPort;
 import blackcloud.backend.delegation.infrastructure.DelegationNotifierPort;
+import blackcloud.backend.delegation.infrastructure.ElectronicDeliveryPort;
 import blackcloud.backend.institution.infrastructure.EmailDomainCheckPort;
 import blackcloud.backend.institution.infrastructure.InstitutionDirectoryPort;
 import blackcloud.backend.registry.infrastructure.ForestRegistryPort;
@@ -29,6 +30,9 @@ public abstract class AbstractOfflineIntegrationTest extends AbstractIntegration
 
     @MockitoBean
     protected DelegationNotifierPort notifier;
+
+    @MockitoBean
+    protected ElectronicDeliveryPort electronicDelivery;
 
     @MockitoBean
     protected InstitutionDirectoryPort institutionDirectory;

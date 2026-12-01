@@ -38,7 +38,7 @@ class DelegationMailValues {
     private Map<String, String> delegationValues(Delegation delegation) {
         return Map.of("institution", delegation.institutionName(),
                 "reason", template.label("reason." + delegation.reason()),
-                "expiresAt", TIME.format(delegation.expiresAt()), "recipient", delegation.email());
+                "expiresAt", TIME.format(delegation.expiresAt()), "recipient", delegation.address());
     }
 
     private Map<String, String> reportValues(Report report) {

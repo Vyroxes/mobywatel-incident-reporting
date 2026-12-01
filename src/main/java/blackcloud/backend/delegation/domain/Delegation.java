@@ -19,7 +19,9 @@ public record Delegation(
         InstitutionKind institutionKind,
         String institutionName,
         RoutingReason reason,
-        String email,
+        DeliveryChannel channel,
+        String address,
+        String deliveryReference,
         DelegationStatus status,
         Instant sentAt,
         Instant respondedAt,
@@ -46,10 +48,6 @@ public record Delegation(
                 resolved(id, reportId, target, institution, expiresAt, now);
     }
 
-    public boolean isDeliverable() {
-        return email != null;
-    }
-
     public boolean isDelivered() {
         return status.isDelivered();
     }
@@ -58,8 +56,44 @@ public record Delegation(
         return institutionKind == FALLBACK;
     }
 
-    public Delegation sent(Instant now) {
-        return with(SENT, now, respondedAt, rejectionReason);
+    public Delegation via(DeliveryRoute route) {
+        return new Delegation(
+                id,
+                reportId,
+                institutionId,
+                institutionKind,
+                institutionName,
+                reason,
+                route.channel(),
+                route.address(),
+                null,
+                status,
+                sentAt,
+                respondedAt,
+                rejectionReason,
+                expiresAt,
+                createdAt
+        );
+    }
+
+    public Delegation sent(String reference, Instant now) {
+        return new Delegation(
+                id,
+                reportId,
+                institutionId,
+                institutionKind,
+                institutionName,
+                reason,
+                channel,
+                address,
+                reference,
+                SENT,
+                now,
+                respondedAt,
+                rejectionReason,
+                expiresAt,
+                createdAt
+        );
     }
 
     public Delegation sendFailed() {
@@ -96,6 +130,8 @@ public record Delegation(
                 unresolvedName(target.lookup()),
                 target.reason(),
                 null,
+                null,
+                null,
                 NO_ADDRESS,
                 null,
                 null,
@@ -113,7 +149,6 @@ public record Delegation(
             Instant expiresAt,
             Instant now
     ) {
-        var email = institution.isDeliverable() ? institution.email() : null;
         return new Delegation(
                 id,
                 reportId,
@@ -121,8 +156,10 @@ public record Delegation(
                 institution.key().kind(),
                 institution.name(),
                 target.reason(),
-                email,
-                email == null ? NO_ADDRESS : PENDING,
+                null,
+                null,
+                null,
+                institution.isDeliverable() ? PENDING : NO_ADDRESS,
                 null,
                 null,
                 null,
@@ -145,7 +182,9 @@ public record Delegation(
                 institutionKind,
                 institutionName,
                 this.reason,
-                email,
+                channel,
+                address,
+                deliveryReference,
                 newStatus,
                 newSentAt,
                 newRespondedAt,

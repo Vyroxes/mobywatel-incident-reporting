@@ -17,6 +17,8 @@ class JstDirectoryParserTest {
     private static final List<String> HEADER = List.of("Kod_TERYT", "nazwa_samorządu", "Województwo", "Powiat",
             "typ_JST", "nazwa_urzędu_JST", "ogólny adres poczty elektronicznej", "ESP",
             "adres doręczeń elektroniczny");
+    private static final String ELECTRONIC_ADDRESS = "AE:PL-22750-91261-BRSFS-20";
+    private static final String ELECTRONIC_ADDRESS_AS_IN_DIRECTORY = "AE: PL-22750-91261-BRSFS-20 ";
 
     @Test
     void mapsMunicipalitiesCountiesAndCitiesWithCountyRights() throws IOException {
@@ -41,7 +43,8 @@ class JstDirectoryParserTest {
     }
 
     private static InstitutionDraft draft(InstitutionKind kind, String areaKey, String name, String email) {
-        return new InstitutionDraft(InstitutionKey.of(kind, areaKey), name, email, "AE:PL-1", InstitutionSource.JST_IMPORT);
+        return new InstitutionDraft(InstitutionKey.of(kind, areaKey), name, email, ELECTRONIC_ADDRESS,
+                InstitutionSource.JST_IMPORT);
     }
 
     private static Object[] row(long teryt, String type, String office, String email) {
@@ -61,7 +64,7 @@ class JstDirectoryParserTest {
                 row.createCell(4).setCellValue((String) rows[r][1]);
                 row.createCell(5).setCellValue((String) rows[r][2]);
                 row.createCell(6).setCellValue((String) rows[r][3]);
-                row.createCell(8).setCellValue("AE:PL-1");
+                row.createCell(8).setCellValue(ELECTRONIC_ADDRESS_AS_IN_DIRECTORY);
             }
             workbook.write(output);
             return output.toByteArray();

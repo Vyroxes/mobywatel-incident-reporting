@@ -99,7 +99,7 @@ class EventDetails {
 
     private static Map<String, Object> delegationDetails(Delegation delegation) {
         return details("institution", delegation.institutionName(), "kind", delegation.institutionKind(),
-                "reason", delegation.reason(), "status", delegation.status());
+                "reason", delegation.reason(), "channel", delegation.channel(), "status", delegation.status());
     }
 
     private static Map<String, Object> details(Object... keyValues) {

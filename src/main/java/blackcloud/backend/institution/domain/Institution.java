@@ -67,6 +67,14 @@ public record Institution(
     }
 
     public boolean isDeliverable() {
+        return hasElectronicDelivery() || hasDeliverableEmail();
+    }
+
+    public boolean hasElectronicDelivery() {
+        return ElectronicDeliveryAddress.isValid(electronicAddress);
+    }
+
+    public boolean hasDeliverableEmail() {
         return email != null && emailStatus.isDeliverable();
     }
 

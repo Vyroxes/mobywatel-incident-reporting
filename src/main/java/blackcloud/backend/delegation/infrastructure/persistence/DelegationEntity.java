@@ -3,6 +3,7 @@ package blackcloud.backend.delegation.infrastructure.persistence;
 import static jakarta.persistence.EnumType.STRING;
 
 import blackcloud.backend.delegation.domain.DelegationStatus;
+import blackcloud.backend.delegation.domain.DeliveryChannel;
 import blackcloud.backend.institution.domain.InstitutionKind;
 import blackcloud.backend.shared.domain.RoutingReason;
 import blackcloud.backend.shared.infrastructure.PersistableEntity;
@@ -39,7 +40,12 @@ class DelegationEntity extends PersistableEntity {
     @Enumerated(STRING)
     private RoutingReason reason;
 
-    private String email;
+    @Enumerated(STRING)
+    private DeliveryChannel channel;
+
+    private String address;
+
+    private String deliveryReference;
 
     @Enumerated(STRING)
     private DelegationStatus status;

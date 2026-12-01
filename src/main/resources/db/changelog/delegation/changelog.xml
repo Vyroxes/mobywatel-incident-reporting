@@ -6,5 +6,6 @@
                             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
     <include file="db/changelog/delegation/001-delegation.xml"/>
+    <include file="db/changelog/delegation/002-delegation-channel.xml"/>
 
 </databaseChangeLog>

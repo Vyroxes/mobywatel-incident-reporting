@@ -1,4 +1,4 @@
-import type { Category, DelegationStatus, ReportStatus } from './api';
+import type { Category, DelegationStatus, DeliveryChannel, ReportStatus } from './api';
 
 /** Polskie etykiety kodów zwracanych przez backend. Backend nie wysyła tekstów, tylko kody. */
 
@@ -40,6 +40,11 @@ export const DELEGATION_STATUS: Record<DelegationStatus, string> = {
   CLOSED: 'zamknięte',
 };
 
+export const DELIVERY_CHANNEL: Record<DeliveryChannel, string> = {
+  E_DELIVERY: 'e-Doręczeniem',
+  EMAIL: 'e-mailem',
+};
+
 export const REASON: Record<string, string> = {
   WASTE_ON_STATE_FOREST_LAND: 'Odpady leżą na gruncie Lasów Państwowych.',
   WASTE_IN_NATIONAL_PARK: 'Odpady leżą na terenie parku narodowego.',
@@ -58,7 +63,7 @@ export const REASON: Record<string, string> = {
   FALLBACK_NO_CATEGORY: 'Nie rozpoznaliśmy rodzaju sprawy, więc zajmie się nią odbiorca zapasowy.',
   FALLBACK_REGISTRY_UNAVAILABLE: 'Rejestry nie odpowiedziały, więc sprawę przekazaliśmy odbiorcy zapasowemu.',
   FALLBACK_ROAD_UNKNOWN: 'Nie ustaliliśmy zarządcy drogi, więc zajmie się tym odbiorca zapasowy.',
-  FALLBACK_NO_ADDRESS: 'Właściwa służba nie ma adresu e-mail, więc sprawę przekazaliśmy odbiorcy zapasowemu.',
+  FALLBACK_NO_ADDRESS: 'Właściwa służba nie ma adresu do e-Doręczeń ani e-mail, więc sprawę przekazaliśmy odbiorcy zapasowemu.',
   FALLBACK_REJECTED: 'Pierwsza służba odpisała, że to nie jej sprawa, więc przekazaliśmy ją dalej.',
   FALLBACK_ROUTING_FAILED: 'Wystąpił błąd, więc sprawę przekazaliśmy odbiorcy zapasowemu.',
 };

@@ -22,7 +22,7 @@ class SmtpDelegationNotifierAdapter implements DelegationNotifierPort {
 
     @Override
     public void notify(DelegationNotice notice) {
-        mailSender.send(message(notice.delegation().email(), values.valuesOf(notice)));
+        mailSender.send(message(notice.delegation().address(), values.valuesOf(notice)));
     }
 
     private SimpleMailMessage message(String recipient, Map<String, String> filled) {

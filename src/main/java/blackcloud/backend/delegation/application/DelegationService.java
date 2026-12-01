@@ -14,9 +14,12 @@ import blackcloud.backend.delegation.domain.DelegationLinks;
 import blackcloud.backend.delegation.domain.DelegationNotice;
 import blackcloud.backend.delegation.domain.DelegationTarget;
 import blackcloud.backend.delegation.domain.DelegationView;
+import blackcloud.backend.delegation.domain.DeliveryRoute;
 import blackcloud.backend.delegation.infrastructure.DelegationNotifierPort;
 import blackcloud.backend.delegation.infrastructure.DelegationRepositoryPort;
+import blackcloud.backend.delegation.infrastructure.ElectronicDeliveryPort;
 import blackcloud.backend.institution.application.InstitutionFacade;
+import blackcloud.backend.institution.domain.Institution;
 import blackcloud.backend.photo.application.PhotoFacade;
 import blackcloud.backend.photo.application.UploadPhotoCommand;
 import blackcloud.backend.photo.domain.Photo;
@@ -44,12 +47,13 @@ class DelegationService implements DelegationFacade {
     private static final String LINK_INVALID_KEY = "delegation.link.invalid";
     private static final String REASON_REQUIRED_KEY = "delegation.reason.required";
     private static final String AFTER_PHOTO_REQUIRED_KEY = "delegation.after-photo.required";
-    private static final String SEND_FAILED_LOG = "Delegation {} to {} could not be sent: {}";
-    private static final String SENT_LOG = "Delegation {} sent to {} ({})";
+    private static final String SEND_FAILED_LOG = "Delegation {} to {} could not be sent via {}: {}";
+    private static final String SENT_LOG = "Delegation {} sent to {} via {} ({})";
     private static final String RESPONDED_LOG = "Delegation {} for report {} -> {}";
 
     private final DelegationRepositoryPort repository;
     private final DelegationNotifierPort notifier;
+    private final ElectronicDeliveryPort electronicDelivery;
     private final DelegationLinks links;
     private final InstitutionFacade institutions;
     private final ReportFacade reports;
@@ -139,22 +143,28 @@ class DelegationService implements DelegationFacade {
     }
 
     private Delegation deliver(Report report, DelegationTarget target, Delegation previous) {
-        var created = created(report.id(), target, Instant.now(clock));
+        var institution = institutions.resolve(target.lookup());
+        var created = created(report.id(), target, institution.orElse(null));
         repository.insert(created);
-        var sent = sent(created, report, previous);
+        var sent = sent(new DelegationNotice(created, report, links.linkFor(created), previous),
+                institution.map(DeliveryRoute::routesTo).orElse(List.of()));
         repository.update(sent);
         return sent;
     }
 
-    private Delegation created(String reportId, DelegationTarget target, Instant now) {
-        return Delegation.create(UUID.randomUUID().toString(), reportId, target,
-                institutions.resolve(target.lookup()).orElse(null), links.expiryFrom(now), now);
+    private Delegation created(String reportId, DelegationTarget target, Institution institution) {
+        var now = Instant.now(clock);
+        return Delegation.create(UUID.randomUUID().toString(), reportId, target, institution,
+                links.expiryFrom(now), now);
     }
 
-    private Delegation sent(Delegation delegation, Report report, Delegation previous) {
-        return delegation.isDeliverable()
-                ? notified(new DelegationNotice(delegation, report, links.linkFor(delegation), previous))
-                : delegation;
+    private Delegation sent(DelegationNotice notice, List<DeliveryRoute> routes) {
+        return routes.stream()
+                .map(notice::via)
+                .map(this::notified)
+                .filter(Delegation::isDelivered)
+                .findFirst()
+                .orElseGet(() -> unsent(notice.delegation(), routes));
     }
 
     private Delegation notified(DelegationNotice notice) {
@@ -167,9 +177,21 @@ class DelegationService implements DelegationFacade {
 
     private Delegation notifiedNow(DelegationNotice notice) {
         var delegation = notice.delegation();
+        var reference = sentVia(notice);
+        log.info(SENT_LOG, delegation.id(), delegation.institutionName(), delegation.channel(), delegation.reason());
+        return delegation.sent(reference, Instant.now(clock));
+    }
+
+    private String sentVia(DelegationNotice notice) {
+        return switch (notice.delegation().channel()) {
+            case E_DELIVERY -> electronicDelivery.send(notice);
+            case EMAIL -> emailed(notice);
+        };
+    }
+
+    private String emailed(DelegationNotice notice) {
         notifier.notify(notice);
-        log.info(SENT_LOG, delegation.id(), delegation.institutionName(), delegation.reason());
-        return delegation.sent(Instant.now(clock));
+        return null;
     }
 
     private Delegation delegationOf(String token) {
@@ -184,8 +206,13 @@ class DelegationService implements DelegationFacade {
     }
 
     private static Delegation sendFailed(Delegation delegation, RuntimeException e) {
-        log.warn(SEND_FAILED_LOG, delegation.id(), delegation.institutionName(), e.getMessage());
+        log.warn(SEND_FAILED_LOG, delegation.id(), delegation.institutionName(), delegation.channel(),
+                e.getMessage());
         return delegation.sendFailed();
+    }
+
+    private static Delegation unsent(Delegation created, List<DeliveryRoute> routes) {
+        return routes.isEmpty() ? created : created.via(routes.getLast()).sendFailed();
     }
 
     private static ReportStatus statusAfterSending(Delegation delegation) {

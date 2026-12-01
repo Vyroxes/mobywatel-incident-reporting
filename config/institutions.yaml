@@ -20,12 +20,14 @@ institutions:
     areaKey: DEFAULT
     name: Wojewódzki Inspektorat Ochrony Środowiska w Kielcach (odbiorca zapasowy)
     email: sekretariat@kielce.wios.gov.pl
+    electronicAddress: AE:PL-29574-31761-HRCIH-30
 
   # Nadleśnictwa spoza pliku dostają adres ze wzorca {nazwa}@{rdlp}.lasy.gov.pl (źródło PATTERN).
   - kind: FOREST_DISTRICT
     areaKey: "16-15"
     name: Nadleśnictwo Suchedniów
     email: suchedniow@radom.lasy.gov.pl
+    electronicAddress: AE:PL-53645-54675-VSEBG-26
 
   # Wojewódzkie inspektoraty ochrony środowiska (w rejestrze; zasady nie kierują do nich spraw). Adresy ze stron WIOŚ,
   # zgodne z wykazem GIOŚ.
@@ -94,6 +96,7 @@ institutions:
     areaKey: "26"
     name: Wojewódzki Inspektorat Ochrony Środowiska w Kielcach
     email: sekretariat@kielce.wios.gov.pl
+    electronicAddress: AE:PL-29574-31761-HRCIH-30
 
   - kind: ENV_INSPECTORATE
     areaKey: "28"
@@ -176,6 +179,7 @@ institutions:
     areaKey: "26"
     name: Regionalna Dyrekcja Ochrony Środowiska w Kielcach
     email: sekretariat@kielce.rdos.gov.pl
+    electronicAddress: AE:PL-97086-47802-BUFIW-21
 
   - kind: REGIONAL_ENV_DIRECTORATE
     areaKey: "28"
@@ -199,97 +203,82 @@ institutions:
     areaKey: "02"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni we Wrocławiu
     email: zz-wroclaw@wody.gov.pl
-    electronicAddress: /pgwwp-wr/zzwroclaw
 
   - kind: WATER_AUTHORITY
     areaKey: "04"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Toruniu
     email: zz-torun@wody.gov.pl
-    electronicAddress: /pgwwp-gd/zztorun
 
   - kind: WATER_AUTHORITY
     areaKey: "06"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Zamościu
     email: zz-zamosc@wody.gov.pl
-    electronicAddress: /pgwwp-lu/zzzamosc
 
   - kind: WATER_AUTHORITY
     areaKey: "08"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Zielonej Górze
     email: zz-zielonagora@wody.gov.pl
-    electronicAddress: /pgwwp-wr/zzzielgora
 
   - kind: WATER_AUTHORITY
     areaKey: "10"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Sieradzu
     email: zz-sieradz@wody.gov.pl
-    electronicAddress: /pgwwp-po/zzsieradz
 
   - kind: WATER_AUTHORITY
     areaKey: "12"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Krakowie
     email: zz-krakow@wody.gov.pl
-    electronicAddress: /pgwwp-kr/zzkrakow
 
   - kind: WATER_AUTHORITY
     areaKey: "14"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Warszawie
     email: zz-warszawa@wody.gov.pl
-    electronicAddress: /pgwwp-wa/zzwarszawa
 
   - kind: WATER_AUTHORITY
     areaKey: "16"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Opolu
     email: zz-opole@wody.gov.pl
-    electronicAddress: /pgwwp-gl/zzopole
 
   - kind: WATER_AUTHORITY
     areaKey: "18"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Krośnie
     email: zz-krosno@wody.gov.pl
-    electronicAddress: /pgwwp-rz/zzkrosno
 
   - kind: WATER_AUTHORITY
     areaKey: "20"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Białymstoku
     email: zz-bialystok@wody.gov.pl
-    electronicAddress: /pgwwp-bi/zzbialysto
 
   - kind: WATER_AUTHORITY
     areaKey: "22"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Gdańsku
     email: zz-gdansk@wody.gov.pl
-    electronicAddress: /pgwwp-gd/zzgdansk
 
   - kind: WATER_AUTHORITY
     areaKey: "24"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Katowicach
     email: zz-katowice@wody.gov.pl
-    electronicAddress: /pgwwp-gl/zzkatowice
 
   - kind: WATER_AUTHORITY
     areaKey: "26"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Kielcach
     email: zz-kielce@wody.gov.pl
-    electronicAddress: /pgwwp-kr/zzkielce
+    electronicAddress: AE:PL-72620-19078-HHSWH-16
 
   - kind: WATER_AUTHORITY
     areaKey: "28"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Olsztynie
     email: zz-olsztyn@wody.gov.pl
-    electronicAddress: /pgwwp-bi/zzolsztyn
 
   - kind: WATER_AUTHORITY
     areaKey: "30"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Poznaniu
     email: zz-poznan@wody.gov.pl
-    electronicAddress: /pgwwp-po/zzpoznan
 
   - kind: WATER_AUTHORITY
     areaKey: "32"
     name: Państwowe Gospodarstwo Wodne Wody Polskie, Zarząd Zlewni w Szczecinie
     email: zz-szczecin@wody.gov.pl
-    electronicAddress: /pgwwp-sz/zzszczecin
 
   # Zarządy parków krajobrazowych (w rejestrze; zasady nie kierują do nich spraw). W kujawsko-pomorskim,
   # podlaskim i warmińsko-mazurskim nie ma jednego zarządu: wybrany zespół obejmujący najwięcej parków
@@ -358,6 +347,7 @@ institutions:
     areaKey: "26"
     name: Zespół Świętokrzyskich i Nadnidziańskich Parków Krajobrazowych
     email: sekretariat@pk.kielce.pl
+    electronicAddress: AE:PL-52736-79785-UBHCJ-19
 
   - kind: LANDSCAPE_PARKS_AUTHORITY
     areaKey: "28"
@@ -379,99 +369,84 @@ institutions:
     areaKey: "NATIONAL:02"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział we Wrocławiu
     email: sekretariatwroclaw@gddkia.gov.pl
-    electronicAddress: /GDDKiA_Wroclaw/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:04"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Bydgoszczy
     email: sekretariatbydgoszcz@gddkia.gov.pl
-    electronicAddress: /GDDKiA_Bydgoszcz/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:06"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Lublinie
     email: sekretariatlublin@gddkia.gov.pl
-    electronicAddress: /GDDKiA_Lublin/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:08"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Zielonej Górze
     email: sekretariatzielonagora@gddkia.gov.pl
-    electronicAddress: /GDDKiA-ZG/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:10"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Łodzi
     email: sekretariatlodz@gddkia.gov.pl
-    electronicAddress: /GDDKiA_LOD/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:12"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Krakowie
     email: sekretariatkrakow@gddkia.gov.pl
-    electronicAddress: /gddkia_kra/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:14"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Warszawie
     email: sekretariatwarszawa@gddkia.gov.pl
-    electronicAddress: /gddkia_owa/SkrytkaESP
 
   # na stronie tekst linku sekretariatopole@, a mailto sekretariat_opole@ (obie formy w dokumentach GDDKiA)
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:16"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Opolu
     email: sekretariatopole@gddkia.gov.pl
-    electronicAddress: /gddkiaopole/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:18"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Rzeszowie
     email: sekretariatrzeszow@gddkia.gov.pl
-    electronicAddress: /gddkia_rzeszow/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:20"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Białymstoku
     email: sekretariatbialystok@gddkia.gov.pl
-    electronicAddress: /gddkia_bialystok/SkrytkaESP
 
   # na stronie tekst linku sekretariatgdansk@, a mailto sekretariat_gdansk@ (obie formy w dokumentach GDDKiA)
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:22"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Gdańsku
     email: sekretariatgdansk@gddkia.gov.pl
-    electronicAddress: /gddkia_gdansk/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:24"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Katowicach
     email: sekretariatkatowice@gddkia.gov.pl
-    electronicAddress: /gddkia-katowice/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:26"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Kielcach
     email: sekretariatkielce@gddkia.gov.pl
-    electronicAddress: /GDDKIA_ODDZIAL_KIELCE/SkrytkaESP
+    electronicAddress: AE:PL-46223-80778-JEDRU-20
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:28"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Olsztynie
     email: sekretariatolsztyn@gddkia.gov.pl
-    electronicAddress: /gddkia_olsztyn/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:30"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Poznaniu
     email: sekretariatpoznan@gddkia.gov.pl
-    electronicAddress: /gddkia_poznan/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "NATIONAL:32"
     name: Generalna Dyrekcja Dróg Krajowych i Autostrad Oddział w Szczecinie
     email: sekretariatszczecin@gddkia.gov.pl
-    electronicAddress: /gddkia_szczecin/SkrytkaESP
 
   # Drogi wojewódzkie: zarządy dróg wojewódzkich (strony kontaktowe i BIP). Bez wpisu sprawa idzie do
   # urzędu marszałkowskiego z pliku jst.yaml.
@@ -479,7 +454,6 @@ institutions:
     areaKey: "VOIVODESHIP:02"
     name: Dolnośląska Służba Dróg i Kolei we Wrocławiu
     email: kancelaria@dsdik.wroc.pl
-    electronicAddress: /DSDiK/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:04"
@@ -490,13 +464,11 @@ institutions:
     areaKey: "VOIVODESHIP:06"
     name: Zarząd Dróg Wojewódzkich w Lublinie
     email: sekretariat@zdw.lublin.pl
-    electronicAddress: /ZDWwLublinie/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:08"
     name: Zarząd Dróg Wojewódzkich w Zielonej Górze
     email: zdw@zdw.zgora.pl
-    electronicAddress: /ZDWZG/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:10"
@@ -507,13 +479,11 @@ institutions:
     areaKey: "VOIVODESHIP:12"
     name: Zarząd Dróg Wojewódzkich w Krakowie
     email: sekretariat@zdw.krakow.pl
-    electronicAddress: /ZDW/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:14"
     name: Mazowiecki Zarząd Dróg Wojewódzkich w Warszawie
     email: dyrekcja@mzdw.pl
-    electronicAddress: /mzdw_wawa/Domyslna
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:16"
@@ -524,19 +494,16 @@ institutions:
     areaKey: "VOIVODESHIP:18"
     name: Podkarpacki Zarząd Dróg Wojewódzkich w Rzeszowie
     email: biuro@pzdw.pl
-    electronicAddress: /PZDWRzeszow/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:20"
     name: Podlaski Zarząd Dróg Wojewódzkich w Białymstoku
     email: sekretariat@pzdw.podlaskie.eu
-    electronicAddress: /PZDWBialystok/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:22"
     name: Zarząd Dróg Wojewódzkich w Gdańsku
     email: sekretariat@zdwgdansk.pl
-    electronicAddress: /zdwgdansk/SkrytkaESP
 
   # ZDW Katowice: e-mail tylko dla mediów (zdw.katowice.pl/kontakt), korespondencja przez e-Doręczenia
   # AE:PL-57747-63669-CDEHT-15 — bez adresu sprawa idzie do Urzędu Marszałkowskiego Województwa Śląskiego (jst.yaml)
@@ -549,24 +516,22 @@ institutions:
     areaKey: "VOIVODESHIP:26"
     name: Świętokrzyski Zarząd Dróg Wojewódzkich w Kielcach
     email: szdw@szdw.kielce.com.pl
+    electronicAddress: AE:PL-68663-44407-HARUV-18
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:28"
     name: Zarząd Dróg Wojewódzkich w Olsztynie
     email: kancelaria@zdw.olsztyn.pl
-    electronicAddress: /ZDW_Olsztyn/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:30"
     name: Wielkopolski Zarząd Dróg Wojewódzkich w Poznaniu
     email: poczta@wzdw.pl
-    electronicAddress: /wzdw/SkrytkaESP
 
   - kind: ROAD_AUTHORITY
     areaKey: "VOIVODESHIP:32"
     name: Zachodniopomorski Zarząd Dróg Wojewódzkich w Koszalinie
     email: zzdw@zzdw.koszalin.pl
-    electronicAddress: /ZZDW/SkrytkaESP
 
   # Drogi powiatowe i gminne: bez wpisu sprawa idzie do starostwa / urzędu gminy z pliku jst.yaml.
   - kind: ROAD_AUTHORITY
@@ -695,3 +660,4 @@ institutions:
     areaKey: PL.ZIPOP.1393.PN.6
     name: Świętokrzyski Park Narodowy
     email: dyrekcja@swietokrzyskipn.org.pl
+    electronicAddress: AE:PL-85434-75290-JGHTA-23
