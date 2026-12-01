@@ -1,17 +1,20 @@
 package blackcloud.backend.photo.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 
-import blackcloud.backend.AbstractIntegrationTest;
+import blackcloud.backend.AbstractOfflineIntegrationTest;
 import blackcloud.backend.classification.domain.CategorySuggestion;
 import blackcloud.backend.photo.infrastructure.image.ExifJpegFixture;
 import blackcloud.backend.shared.domain.Category;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.exif.ExifDirectoryBase;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class PhotoServiceTest extends AbstractIntegrationTest {
+class PhotoServiceTest extends AbstractOfflineIntegrationTest {
 
     @Autowired
     private PhotoFacade photos;
@@ -34,6 +37,8 @@ class PhotoServiceTest extends AbstractIntegrationTest {
     @Test
     void suggestsCategoryOfStoredPhoto() {
         // given
+        when(classifier.classify(any()))
+                .thenReturn(Optional.of(new CategorySuggestion(Category.WASTE, 0.9, "Opony w lesie.", false)));
         var photo = photos.upload(photoTakenInTheForest());
 
         // when
