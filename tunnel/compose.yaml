@@ -58,3 +58,14 @@ services:
       - caddy
     labels:
       org.springframework.boot.ignore: true
+
+  cloudflared:
+    <<: *always-on
+    image: 'cloudflare/cloudflared:latest'
+    command: [ 'tunnel', '--no-autoupdate', 'run' ]
+    environment:
+      - 'TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}'
+    depends_on:
+      - caddy
+    labels:
+      org.springframework.boot.ignore: true
