@@ -1,0 +1,63 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, radius } from '../theme';
+
+export type ReportState =
+  | { kind: 'idle' }
+  | { kind: 'sending' }
+  | { kind: 'sent'; id: string }
+  | { kind: 'error'; message: string };
+
+export default function ReportStatus({ state, onClose }: { state: ReportState; onClose: () => void }) {
+  if (state.kind === 'idle') return null;
+  return (
+    // Zwykła nakładka zamiast Modal: na iOS drugi Modal nie pokaże się, gdy pierwszy (aparat) jeszcze się zamyka.
+    <View style={styles.overlay}>
+      <View style={styles.backdrop}>
+        <View style={styles.box}>
+          {state.kind === 'sending' && (
+            <>
+              <ActivityIndicator size="large" color="#fff" />
+              <Text style={styles.title}>Wysyłanie zgłoszenia…</Text>
+            </>
+          )}
+          {state.kind === 'sent' && (
+            <>
+              <View style={[styles.circle, { backgroundColor: colors.success }]}>
+                <Ionicons name="checkmark" size={40} color="#fff" />
+              </View>
+              <Text style={styles.title}>Zgłoszenie wysłane</Text>
+              <Text style={styles.text}>Numer zgłoszenia: {state.id}</Text>
+              <Text style={styles.text}>Rodzaj sprawy i właściwą służbę ustalimy w ciągu kilkunastu sekund. Status zobaczysz na liście „Moje zgłoszenia”.</Text>
+            </>
+          )}
+          {state.kind === 'error' && (
+            <>
+              <View style={[styles.circle, { backgroundColor: colors.accent }]}>
+                <Ionicons name="close" size={40} color="#fff" />
+              </View>
+              <Text style={styles.title}>Nie wysłano zgłoszenia</Text>
+              <Text style={styles.text}>{state.message}</Text>
+            </>
+          )}
+          {state.kind !== 'sending' && (
+            <Pressable style={styles.button} onPress={onClose}>
+              <Text style={styles.buttonText}>Zamknij</Text>
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center', padding: 32 },
+  box: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.lg, padding: 24, alignItems: 'center' },
+  circle: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  title: { color: colors.text, fontSize: 19, fontWeight: '800', marginTop: 16, textAlign: 'center' },
+  text: { color: colors.textMuted, fontSize: 14, marginTop: 6, textAlign: 'center' },
+  button: { alignSelf: 'stretch', backgroundColor: colors.tabActive, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center', marginTop: 22 },
+  buttonText: { color: colors.background, fontSize: 16, fontWeight: '800' },
+});

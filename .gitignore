@@ -34,3 +34,19 @@ Thumbs.db
 # General
 log/
 *.log
+
+# Local secrets and data
+.env
+.env.*
+!.env.example
+data/
+perf/results/
+
+# Maven wrapper
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+*.iws
+*.ipr
+.vscode/
+.factorypath

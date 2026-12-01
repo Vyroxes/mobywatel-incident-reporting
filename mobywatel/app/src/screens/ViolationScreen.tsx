@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import Screen from '../components/Screen';
+import ServiceIcon from '../components/ServiceIcon';
+import StatusBadge from '../components/StatusBadge';
+import { ApiError, Category, myReports, ReportSummary } from '../api';
+import { formatDate, REPORT_STATUS, reportTitle } from '../i18n';
+import { IconName, VIOLATION_ICON } from '../services';
+import { colors, radius } from '../theme';
+
+const REFRESH_EVERY_MS = 2_000;
+const HERO_BACKGROUND = '#1D4630';
+
+type Props = {
+  refreshKey: number;
+  onBack: () => void;
+  onReport: () => void;
+};
+
+/** „Naruszenie środowiskowe”: jeden przycisk otwiera aparat (zdjęcie → wysyłka); niżej „Moje zgłoszenia” ze statusami. */
+export default function ViolationScreen({ refreshKey, onBack, onReport }: Props) {
+  const [reports, setReports] = useState<ReportSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(
+    () =>
+      myReports().then(
+        (loaded) => {
+          setReports(loaded);
+          setError(null);
+        },
+        (e) => setError(e instanceof ApiError ? e.message : 'Nie udało się pobrać zgłoszeń.'),
+      ),
+    [],
+  );
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, REFRESH_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [load, refreshKey]);
+
+  async function refresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  return (
+    <Screen
+      title="Naruszenie środowiskowe"
+      backLabel="Usługi"
+      onBack={onBack}
+      largeTitle={false}
+      refreshing={refreshing}
+      onRefresh={refresh}
+    >
+      <View style={styles.hero}>
+        <ServiceIcon icon={VIOLATION_ICON} size={32} background={HERO_BACKGROUND} />
+      </View>
+      <Text style={styles.title}>Zgłoś zdarzenie, które szkodzi środowisku</Text>
+      <Text style={styles.lead}>Twoje zgłoszenie przekażemy właściwej służbie.</Text>
+
+      <Pressable onPress={onReport} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button">
+        <Ionicons name="camera" size={22} color="#fff" />
+        <Text style={styles.buttonText}>Zgłoś naruszenie</Text>
+      </Pressable>
+      <Text style={styles.hint}>Zrób zdjęcie. Rodzaj naruszenia i właściwą służbę ustalimy za Ciebie.</Text>
+
+      {reports && reports.length > 0 && (
+        <>
+          <Text style={styles.section}>Moje zgłoszenia</Text>
+          <View style={styles.card}>
+            {reports.map((r, i) => <ReportRow key={r.id} report={r} last={i === reports.length - 1} />)}
+          </View>
+        </>
+      )}
+      {error && <Text style={styles.error}>{error}</Text>}
+    </Screen>
+  );
+}
+
+const CATEGORY_ICON: Record<Category, IconName> = {
+  WASTE: 'trash',
+  WATER: 'water',
+  NATURE: 'leaf',
+  AIR: 'cloud',
+  ENERGY: 'flash',
+  ROAD_DAMAGE: 'car',
+  FIRE: 'flame',
+};
+
+const rowIcon = (report: ReportSummary): IconName =>
+  report.status === 'REJECTED' ? 'close-circle-outline' : report.category ? CATEGORY_ICON[report.category] : 'hourglass';
+
+function ReportRow({ report, last }: { report: ReportSummary; last: boolean }) {
+  return (
+    <View style={[styles.row, !last && styles.rowBorder]}>
+      <View style={styles.thumb}>
+        <Ionicons name={rowIcon(report)} size={28} color={colors.text} />
+      </View>
+      <View style={styles.rowContent}>
+        <Text style={styles.rowTitle}>{reportTitle(report)}</Text>
+        <StatusBadge status={report.status} />
+        <Text style={styles.rowMeta} numberOfLines={1}>
+          {report.mainDelegation?.institutionName ?? REPORT_STATUS[report.status].description}
+        </Text>
+        <Text style={styles.rowMeta}>{report.number} · {formatDate(report.createdAt)}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: {
+    width: 56, height: 56, borderRadius: 28, backgroundColor: HERO_BACKGROUND,
+    alignItems: 'center', justifyContent: 'center', marginTop: 8, marginLeft: 4,
+  },
+  title: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '700', marginTop: 20, marginHorizontal: 4 },
+  lead: { color: colors.textSecondary, fontSize: 15, lineHeight: 20, marginTop: 6, marginHorizontal: 4 },
+  section: { color: colors.text, fontSize: 16, fontWeight: '600', marginTop: 24, marginBottom: 12, marginHorizontal: 4 },
+  button: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54,
+    backgroundColor: colors.link, borderRadius: 14, marginTop: 28, marginHorizontal: 4,
+  },
+  buttonText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  hint: { color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: 10, marginHorizontal: 4 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
+  rowContent: { flex: 1, gap: 4 },
+  pressed: { opacity: 0.75 },
+  thumb: { width: 56, height: 56, borderRadius: 10, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  rowTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  rowMeta: { color: colors.textMuted, fontSize: 12 },
+  error: { color: '#FF8A8A', fontSize: 14, marginTop: 16, marginHorizontal: 4 },
+});

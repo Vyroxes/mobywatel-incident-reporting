@@ -1,0 +1,22 @@
+services:
+  ollama:
+    image: 'ollama/ollama:latest'
+    environment:
+      - 'OLLAMA_KEEP_ALIVE=30m'
+    volumes:
+      - 'ollama:/root/.ollama'
+    ports:
+      - '11435:11434'
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
+    labels:
+      org.springframework.boot.ignore: true
+
+volumes:
+  ollama:
+    name: zgloszenia_ollama

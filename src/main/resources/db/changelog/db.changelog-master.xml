@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <include file="db/changelog/photo/changelog.xml"/>
+    <include file="db/changelog/report/changelog.xml"/>
+    <include file="db/changelog/institution/changelog.xml"/>
+    <include file="db/changelog/delegation/changelog.xml"/>
+    <include file="db/changelog/routing/changelog.xml"/>
+    <include file="db/changelog/registry/changelog.xml"/>
+
+</databaseChangeLog>

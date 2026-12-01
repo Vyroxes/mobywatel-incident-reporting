@@ -1,0 +1,41 @@
+name: nullpointerexception
+
+services:
+  postgres:
+    image: 'postgres:18-alpine'
+    environment:
+      - 'POSTGRES_DB=reports'
+      - 'POSTGRES_USER=${DB_USERNAME}'
+      - 'POSTGRES_PASSWORD=${DB_PASSWORD}'
+    volumes:
+      - 'postgres:/var/lib/postgresql'
+    ports:
+      - '5433:5432'
+
+  mailpit:
+    image: 'axllent/mailpit:latest'
+    ports:
+      - '8025:8025'
+      - '1025:1025'
+    labels:
+      org.springframework.boot.ignore: true
+
+  keycloak:
+    image: 'quay.io/keycloak/keycloak:26.4'
+    command: [ 'start-dev', '--import-realm', '--http-port=8181', '--features=dpop' ]
+    environment:
+      - 'KC_BOOTSTRAP_ADMIN_USERNAME=${KEYCLOAK_ADMIN_USERNAME}'
+      - 'KC_BOOTSTRAP_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD}'
+      - 'KC_HOSTNAME=${KEYCLOAK_PUBLIC_URL:-http://localhost:8181}'
+      - 'KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true'
+      - 'KC_PROXY_HEADERS=xforwarded'
+      - 'MOBYWATEL_JWKS_URL=${MOBYWATEL_JWKS_URL:-http://host.docker.internal:3000/jwks.json}'
+    volumes:
+      - './keycloak:/opt/keycloak/data/import:ro'
+    ports:
+      - '8181:8181'
+    labels:
+      org.springframework.boot.ignore: true
+
+volumes:
+  postgres:

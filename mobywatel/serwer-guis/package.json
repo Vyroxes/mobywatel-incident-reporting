@@ -1,0 +1,10 @@
+{
+  "name": "serwer-guis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Atrapa systemu GUIS przyjmująca zgłoszenia z aplikacji",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

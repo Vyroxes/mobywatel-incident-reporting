@@ -1,0 +1,167 @@
+package blackcloud.backend.delegation.domain;
+
+import blackcloud.backend.institution.domain.Institution;
+import blackcloud.backend.institution.domain.InstitutionKind;
+import blackcloud.backend.institution.domain.InstitutionLookup;
+import blackcloud.backend.shared.domain.RoutingReason;
+
+import java.time.Instant;
+import java.util.Set;
+
+import static blackcloud.backend.delegation.domain.DelegationStatus.*;
+import static blackcloud.backend.institution.domain.InstitutionKind.FALLBACK;
+import static blackcloud.backend.shared.domain.DomainException.conflict;
+
+public record Delegation(
+        String id,
+        String reportId,
+        String institutionId,
+        InstitutionKind institutionKind,
+        String institutionName,
+        RoutingReason reason,
+        String email,
+        DelegationStatus status,
+        Instant sentAt,
+        Instant respondedAt,
+        String rejectionReason,
+        Instant expiresAt,
+        Instant createdAt
+) {
+
+    private static final String TRANSITION_INVALID_KEY = "delegation.transition.invalid";
+    private static final String UNRESOLVED_NAME = "%s %s";
+    private static final int MAX_REASON_LENGTH = 500;
+    private static final Set<DelegationStatus> OPEN = Set.of(SENT, ACCEPTED);
+
+    public static Delegation create(
+            String id,
+            String reportId,
+            DelegationTarget target,
+            Institution institution,
+            Instant expiresAt,
+            Instant now
+    ) {
+        return institution == null ?
+                unresolved(id, reportId, target, expiresAt, now) :
+                resolved(id, reportId, target, institution, expiresAt, now);
+    }
+
+    public boolean isDeliverable() {
+        return email != null;
+    }
+
+    public boolean isDelivered() {
+        return status.isDelivered();
+    }
+
+    public boolean isFallback() {
+        return institutionKind == FALLBACK;
+    }
+
+    public Delegation sent(Instant now) {
+        return with(SENT, now, respondedAt, rejectionReason);
+    }
+
+    public Delegation sendFailed() {
+        return with(SEND_FAILED, null, respondedAt, rejectionReason);
+    }
+
+    public Delegation accept(Instant now) {
+        requireStatusIn(Set.of(SENT));
+        return with(ACCEPTED, sentAt, now, null);
+    }
+
+    public Delegation reject(String reason, Instant now) {
+        requireStatusIn(OPEN);
+        return with(REJECTED, sentAt, now, truncated(reason));
+    }
+
+    public Delegation close(Instant now) {
+        requireStatusIn(OPEN);
+        return with(CLOSED, sentAt, now, null);
+    }
+
+    private static Delegation unresolved(
+            String id,
+            String reportId,
+            DelegationTarget target,
+            Instant expiresAt,
+            Instant now
+    ) {
+        return new Delegation(
+                id,
+                reportId,
+                null,
+                target.lookup().primary().kind(),
+                unresolvedName(target.lookup()),
+                target.reason(),
+                null,
+                NO_ADDRESS,
+                null,
+                null,
+                null,
+                expiresAt,
+                now
+        );
+    }
+
+    private static Delegation resolved(
+            String id,
+            String reportId,
+            DelegationTarget target,
+            Institution institution,
+            Instant expiresAt,
+            Instant now
+    ) {
+        var email = institution.isDeliverable() ? institution.email() : null;
+        return new Delegation(
+                id,
+                reportId,
+                institution.id(),
+                institution.key().kind(),
+                institution.name(),
+                target.reason(),
+                email,
+                email == null ? NO_ADDRESS : PENDING,
+                null,
+                null,
+                null,
+                expiresAt,
+                now
+        );
+    }
+
+    private void requireStatusIn(Set<DelegationStatus> allowed) {
+        if (!allowed.contains(status)) {
+            throw conflict(TRANSITION_INVALID_KEY);
+        }
+    }
+
+    private Delegation with(DelegationStatus newStatus, Instant newSentAt, Instant newRespondedAt, String reason) {
+        return new Delegation(
+                id,
+                reportId,
+                institutionId,
+                institutionKind,
+                institutionName,
+                this.reason,
+                email,
+                newStatus,
+                newSentAt,
+                newRespondedAt,
+                reason,
+                expiresAt,
+                createdAt
+        );
+    }
+
+    private static String unresolvedName(InstitutionLookup lookup) {
+        var key = lookup.primary();
+        return lookup.nameHint() != null ? lookup.nameHint() : UNRESOLVED_NAME.formatted(key.kind(), key.areaKey());
+    }
+
+    private static String truncated(String reason) {
+        var value = reason == null ? "" : reason.strip();
+        return value.length() > MAX_REASON_LENGTH ? value.substring(0, MAX_REASON_LENGTH) : value;
+    }
+}

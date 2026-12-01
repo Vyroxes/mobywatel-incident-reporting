@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="createRegistryCacheTable" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="registry_cache"/>
+            </not>
+        </preConditions>
+        <createTable tableName="registry_cache">
+            <column name="cache_key" type="varchar(80)">
+                <constraints primaryKey="true" primaryKeyName="pk_registry_cache"/>
+            </column>
+            <column name="registry" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="payload" type="clob">
+                <constraints nullable="false"/>
+            </column>
+            <column name="fetched_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

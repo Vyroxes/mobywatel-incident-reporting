@@ -1,0 +1,49 @@
+package blackcloud.backend.photo.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import blackcloud.backend.AbstractIntegrationTest;
+import blackcloud.backend.classification.domain.CategorySuggestion;
+import blackcloud.backend.photo.infrastructure.image.ExifJpegFixture;
+import blackcloud.backend.shared.domain.Category;
+import com.drew.imaging.ImageMetadataReader;
+import com.drew.metadata.exif.ExifDirectoryBase;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class PhotoServiceTest extends AbstractIntegrationTest {
+
+    @Autowired
+    private PhotoFacade photos;
+
+    @Test
+    void storedPhotoHasNoMetadata() throws Exception {
+        // given
+        var photo = photos.upload(photoTakenInTheForest());
+
+        // when
+        var stored = photos.content(photo.id());
+
+        // then
+        try (var input = stored.getInputStream()) {
+            assertThat(ImageMetadataReader.readMetadata(input).getDirectoriesOfType(ExifDirectoryBase.class))
+                    .isEmpty();
+        }
+    }
+
+    @Test
+    void suggestsCategoryOfStoredPhoto() {
+        // given
+        var photo = photos.upload(photoTakenInTheForest());
+
+        // when
+        var suggestion = photos.suggestCategory(photo.id());
+
+        // then
+        assertThat(suggestion).map(CategorySuggestion::category).contains(Category.WASTE);
+    }
+
+    private static UploadPhotoCommand photoTakenInTheForest() {
+        return new UploadPhotoCommand(ExifJpegFixture.jpegWithGps(51.08, 20.78, 64, 48));
+    }
+}

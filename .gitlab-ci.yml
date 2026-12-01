@@ -1,0 +1,35 @@
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages:
+  - verify
+
+backend:
+  stage: verify
+  image: maven:3-eclipse-temurin-25
+  variables:
+    MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+  cache:
+    key: maven
+    paths:
+      - .m2/repository
+  script:
+    - sh mvnw -B verify
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+mobywatel:
+  stage: verify
+  image: node:24-alpine
+  cache:
+    key: npm
+    paths:
+      - .npm
+  script:
+    - cd mobywatel/app
+    - npm ci --cache "$CI_PROJECT_DIR/.npm"
+    - npx tsc --noEmit
