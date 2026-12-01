@@ -1,0 +1,21 @@
+Dzień dobry,
+
+przekazujemy zgłoszenie mieszkańca do: {institution}
+Dlaczego Państwo: {reason}
+
+Zgłoszenie: {number} z {submittedAt}
+Rodzaj sprawy: {category}
+Miejsce: {latitude}, {longitude}
+Mapa: {map}
+{context}
+
+Sprawa jest teraz tylko u Państwa. To Państwo decydują, co dalej, także czy przekazać ją innej instytucji.
+
+Zdjęcie, szczegóły i odpowiedź (Przyjmuję / To nie nasze / Zamknij ze zdjęciem „po”):
+{link}
+
+Link jest ważny do {expiresAt} i działa tylko dla tej sprawy.
+
+--
+Wiadomość wysłana automatycznie przez system kierowania zgłoszeń (wersja demonstracyjna).
+Adresat w rejestrze instytucji: {recipient}

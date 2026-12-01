@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="createDelegationTable" author="owidiusz">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="delegation"/>
+            </not>
+        </preConditions>
+        <createTable tableName="delegation">
+            <column name="id" type="varchar(36)">
+                <constraints primaryKey="true" primaryKeyName="pk_delegation"/>
+            </column>
+            <column name="report_id" type="varchar(36)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="institution_id" type="varchar(36)"/>
+            <column name="institution_kind" type="varchar(40)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="institution_name" type="varchar(300)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reason" type="varchar(48)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="varchar(254)"/>
+            <column name="status" type="varchar(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sent_at" type="timestamp with time zone"/>
+            <column name="responded_at" type="timestamp with time zone"/>
+            <column name="rejection_reason" type="varchar(500)"/>
+            <column name="expires_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex tableName="delegation" indexName="idx_delegation_report_id">
+            <column name="report_id"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

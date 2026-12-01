@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprawa dla służby</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0E110F; --panel:#181D1A; --edge:#2E3832; --text:#F4F6F3; --muted:#A8B3AC;
+    --green:#00C859; --green-light:#67E387; --red:#F0525F; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:17px/1.5 Montserrat, system-ui, sans-serif; }
+  header, main { max-width:920px; margin:0 auto; padding:0 24px; }
+  header { padding-top:44px; }
+  .eyebrow { margin:0; font-size:13px; font-weight:700; letter-spacing:3px; text-transform:uppercase; color:var(--green); }
+  header h1 { margin:10px 0 0; font:500 32px/1.15 Unbounded, system-ui, sans-serif; letter-spacing:-.5px; }
+  main { padding-top:28px; padding-bottom:48px; display:flex; flex-direction:column; gap:18px; }
+  .card { background:var(--panel); border:1px solid var(--edge); border-radius:22px; padding:26px 28px; }
+  .letter p { margin:8px 0; }
+  .letter b { display:inline-block; min-width:200px; color:var(--muted); font-size:13px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; }
+  #institution { font-weight:700; }
+  a { color:var(--green-light); }
+  .photos { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; }
+  .photos figure { margin:0; }
+  .photos img { width:100%; border-radius:16px; border:1px solid var(--edge); }
+  .photos figcaption { margin-top:8px; color:var(--muted); font-size:14px; }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; }
+  button { font:600 16px Montserrat, system-ui, sans-serif; border:1.5px solid transparent; border-radius:99px; padding:14px 26px; cursor:pointer; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  .accept { background:var(--green); color:var(--bg); }
+  .accept:hover:not(:disabled) { background:var(--green-light); }
+  .reject { background:transparent; color:var(--red); border-color:var(--red); }
+  .close { background:transparent; color:var(--green-light); border-color:var(--green); }
+  textarea, input[type=file] { width:100%; margin:12px 0; font:inherit; color:var(--text); }
+  input[type=file] { padding:14px 16px; background:var(--bg); border:1.5px dashed var(--edge); border-radius:16px; color:var(--muted); font-size:15px; cursor:pointer; }
+  input[type=file]::file-selector-button { margin-right:16px; padding:10px 22px; border:1.5px solid var(--green); border-radius:99px; background:transparent;
+    color:var(--green-light); font:600 15px Montserrat, system-ui, sans-serif; cursor:pointer; }
+  input[type=file]::file-selector-button:hover { background:rgba(0,200,89,.12); }
+  textarea { min-height:90px; padding:12px 14px; background:var(--bg); border:1px solid var(--edge); border-radius:14px; }
+  .status { display:inline-block; padding:3px 12px; border-radius:99px; background:rgba(0,200,89,.16); color:var(--green-light); font-weight:600; font-size:14px; }
+  .denied { text-align:center; padding:56px 16px; }
+  .denied h2 { margin:0 0 10px; font:500 30px/1.2 Unbounded, system-ui, sans-serif; }
+  .note { color:var(--muted); font-size:14px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Wersja demonstracyjna · kierowanie zgłoszeń mieszkańców</p>
+  <h1>Sprawa przekazana do Państwa instytucji</h1>
+</header>
+<main>
+  <section id="denied" class="card denied" hidden>
+    <h2>Brak dostępu</h2>
+    <p>Link jest nieprawidłowy albo wygasł.</p>
+  </section>
+
+  <section id="letter" class="card letter" hidden>
+    <p><b>Sprawa dla:</b> <span id="institution"></span></p>
+    <p><b>Dlaczego Państwo:</b> <span id="reason"></span></p>
+    <p><b>Zgłoszenie:</b> <span id="number"></span> z <span id="submitted"></span></p>
+    <p><b>Rodzaj sprawy:</b> <span id="category"></span></p>
+    <p><b>Miejsce:</b> <span id="place"></span> · <a id="map" target="_blank" rel="noopener">mapa</a></p>
+    <p><b>Status:</b> <span id="status" class="status"></span></p>
+    <p class="note">Link ważny do <span id="expires"></span>, działa tylko dla tej sprawy.</p>
+  </section>
+
+  <section id="photos" class="card photos" hidden>
+    <figure><img id="before" alt="Zdjęcie zgłoszenia"><figcaption>Zdjęcie od mieszkańca</figcaption></figure>
+    <figure id="afterFigure" hidden><img id="after" alt="Zdjęcie po"><figcaption>Zdjęcie „po”</figcaption></figure>
+  </section>
+
+  <section id="respond" class="card" hidden>
+    <div class="actions">
+      <button id="acceptButton" class="accept">Przyjmuję</button>
+      <button id="rejectButton" class="reject">To nie nasze</button>
+      <button id="closeButton" class="close">Zamknij ze zdjęciem „po”</button>
+    </div>
+    <div id="rejectForm" hidden>
+      <textarea id="rejectReason" maxlength="500" placeholder="Dlaczego to nie Państwa sprawa? Np. grunt prywatny, właściwa jest gmina…"></textarea>
+      <button id="rejectSend" class="reject">Wyślij odpowiedź</button>
+    </div>
+    <div id="closeForm" hidden>
+      <input id="afterFile" type="file" accept="image/jpeg,image/png">
+      <button id="closeSend" class="close">Zamknij sprawę</button>
+    </div>
+    <p id="message" class="note"></p>
+  </section>
+</main>
+<script>
+  const LABELS = {
+    category: { WASTE: 'odpady', WATER: 'zanieczyszczenie wody', NATURE: 'szkoda w przyrodzie', AIR: 'zanieczyszczenie powietrza',
+      ENERGY: 'infrastruktura energetyczna', ROAD_DAMAGE: 'uszkodzenie drogi', FIRE: 'ogień', UNKNOWN: 'nieustalony' },
+    status: { PENDING: 'w wysyłce', NO_ADDRESS: 'brak adresu', SEND_FAILED: 'błąd wysyłki', SENT: 'czeka na przyjęcie',
+      ACCEPTED: 'przyjęta', REJECTED: 'odesłana jako „to nie nasze”', CLOSED: 'zamknięta' },
+    reason: { WASTE_ON_STATE_FOREST_LAND: 'odpady leżą na gruncie w zarządzie Lasów Państwowych',
+      WASTE_IN_NATIONAL_PARK: 'odpady leżą na terenie parku narodowego', WASTE_ON_OTHER_LAND: 'odpady leżą poza gruntami Lasów Państwowych, na terenie gminy',
+      WATER_POLLUTION: 'zanieczyszczenie wody — właściwy gospodarz wód',
+      NATURE_DAMAGE: 'szkoda w przyrodzie na terenie gminy', NATURE_DAMAGE_IN_NATIONAL_PARK: 'szkoda w przyrodzie na terenie parku narodowego',
+      AIR_POLLUTION: 'zanieczyszczenie powietrza na terenie gminy', ENERGY_INFRASTRUCTURE: 'uszkodzona infrastruktura energetyczna na terenie gminy',
+      ROAD_NATIONAL: 'uszkodzenie drogi krajowej', ROAD_VOIVODESHIP: 'uszkodzenie drogi wojewódzkiej', ROAD_COUNTY: 'uszkodzenie drogi powiatowej',
+      ROAD_MUNICIPAL: 'uszkodzenie drogi gminnej', ROAD_FOREST: 'uszkodzenie drogi leśnej',
+      ROAD_CITY_WITH_COUNTY_RIGHTS: 'uszkodzenie drogi w mieście na prawach powiatu, zarządza nią prezydent miasta',
+      FALLBACK_NO_CATEGORY: 'system nie rozpoznał rodzaju sprawy ze zdjęcia — prosimy o ocenę i przekazanie właściwej służbie',
+      FALLBACK_REGISTRY_UNAVAILABLE: 'rejestry państwowe nie odpowiedziały, nie ustalono właściwej służby — prosimy o przekazanie',
+      FALLBACK_ROAD_UNKNOWN: 'nie ustalono kategorii ani zarządcy drogi — prosimy o przekazanie właściwemu zarządcy',
+      FALLBACK_NO_ADDRESS: 'właściwa służba nie ma adresu e-mail w rejestrze — prosimy o przekazanie sprawy',
+      FALLBACK_REJECTED: 'poprzedni adresat uznał, że to nie jego sprawa — prosimy o ustalenie właściwej służby',
+      FALLBACK_ROUTING_FAILED: 'wystąpił błąd przy ustalaniu właściwej służby — prosimy o przekazanie' },
+  };
+  const token = new URLSearchParams(location.search).get('token') || '';
+  const api = `/api/delegations/${encodeURIComponent(token)}`;
+  const $ = (id) => document.getElementById(id);
+  const label = (group, value) => LABELS[group][value] || value;
+  const time = (iso) => new Date(iso).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
+
+  async function load() {
+    const res = await fetch(api);
+    if (!res.ok) {
+      $('denied').hidden = false;
+      ['letter', 'photos', 'respond'].forEach((id) => $(id).hidden = true);
+      return;
+    }
+    render(await res.json());
+  }
+
+  function render(view) {
+    const d = view.delegation;
+    $('institution').textContent = d.institutionName;
+    $('reason').textContent = label('reason', d.reason);
+    $('number').textContent = view.reportNumber;
+    $('submitted').textContent = time(view.submittedAt);
+    $('category').textContent = label('category', view.category || 'UNKNOWN');
+    $('place').textContent = `${view.latitude.toFixed(6)}, ${view.longitude.toFixed(6)}`;
+    $('map').href = `https://www.openstreetmap.org/?mlat=${view.latitude}&mlon=${view.longitude}#map=17/${view.latitude}/${view.longitude}`;
+    $('status').textContent = label('status', d.status);
+    $('expires').textContent = time(view.expiresAt);
+    $('before').src = `${api}/photo`;
+    $('afterFigure').hidden = !view.hasAfterPhoto;
+    if (view.hasAfterPhoto) $('after').src = `${api}/photo?after=true&t=${Date.now()}`;
+    const open = d.status === 'SENT' || d.status === 'ACCEPTED';
+    $('acceptButton').disabled = d.status !== 'SENT';
+    $('rejectButton').disabled = !open;
+    $('closeButton').disabled = !open;
+    ['letter', 'photos', 'respond'].forEach((id) => $(id).hidden = false);
+  }
+
+  async function send(path, options) {
+    $('message').textContent = 'Wysyłanie…';
+    const res = await fetch(`${api}${path}`, { method: 'POST', ...options });
+    if (res.status === 403) return load();
+    const body = await res.json().catch(() => ({}));
+    $('message').textContent = res.ok ? 'Zapisano. Dziękujemy.' : (body.detail || 'Nie udało się zapisać.');
+    $('rejectForm').hidden = true;
+    $('closeForm').hidden = true;
+    await load();
+  }
+
+  $('acceptButton').onclick = () => send('/accept');
+  $('rejectButton').onclick = () => { $('rejectForm').hidden = false; $('closeForm').hidden = true; };
+  $('closeButton').onclick = () => { $('closeForm').hidden = false; $('rejectForm').hidden = true; };
+  $('rejectSend').onclick = () => send('/reject', { headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason: $('rejectReason').value }) });
+  $('closeSend').onclick = () => {
+    const file = $('afterFile').files[0];
+    if (!file) { $('message').textContent = 'Wybierz zdjęcie sprzątniętego miejsca.'; return; }
+    const form = new FormData();
+    form.append('file', file);
+    send('/close', { body: form });
+  };
+  load();
+</script>
+</body>
+</html>
