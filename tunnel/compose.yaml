@@ -9,7 +9,9 @@ x-always-on: &always-on
 services:
   postgres: *always-on
   mailpit: *always-on
-  keycloak: *always-on
+  keycloak:
+    <<: *always-on
+    command: [ 'start', '--import-realm', '--http-enabled=true', '--http-port=8181', '--db=dev-file', '--cache=local', '--features=dpop' ]
 
   app:
     <<: *always-on
@@ -29,7 +31,7 @@ services:
       - './data:/app/data'
       - './config:/app/config'
     ports:
-      - '8090:8090'
+      - '127.0.0.1:8090:8090'
     depends_on:
       - postgres
       - mailpit

@@ -10,13 +10,13 @@ services:
     volumes:
       - 'postgres:/var/lib/postgresql'
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
 
   mailpit:
     image: 'axllent/mailpit:latest'
     ports:
-      - '8025:8025'
-      - '1025:1025'
+      - '127.0.0.1:8025:8025'
+      - '127.0.0.1:1025:1025'
     labels:
       org.springframework.boot.ignore: true
 
@@ -33,7 +33,7 @@ services:
     volumes:
       - './keycloak:/opt/keycloak/data/import:ro'
     ports:
-      - '8181:8181'
+      - '127.0.0.1:8181:8181'
     labels:
       org.springframework.boot.ignore: true
 
