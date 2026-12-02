@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 import { IconName } from '../services';
+import { useLanguage } from '../language';
 
 export type Tab = 'dokumenty' | 'uslugi' | 'kod' | 'szukaj' | 'wiecej';
 
@@ -15,6 +16,7 @@ const TABS: { key: Tab; label: string; icon: IconName; iconActive: IconName }[] 
 ];
 
 export default function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
+  const { t: translate } = useLanguage();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
@@ -24,7 +26,7 @@ export default function TabBar({ active, onChange }: { active: Tab; onChange: (t
         return (
           <Pressable key={t.key} style={styles.tab} onPress={() => onChange(t.key)} accessibilityRole="tab" accessibilityState={{ selected: on }}>
             <Ionicons name={on ? t.iconActive : t.icon} size={24} color={color} />
-            <Text style={[styles.label, { color }]}>{t.label}</Text>
+            <Text style={[styles.label, { color }]}>{translate(t.label)}</Text>
           </Pressable>
         );
       })}

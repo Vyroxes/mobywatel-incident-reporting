@@ -1,49 +1,57 @@
+import { LANGUAGES, type Language, useLanguage } from '../language';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
-import { notInMockup, SectionHeader, ServiceGroup } from '../components/List';
+import { SectionHeader, ServiceGroup, useMockupNotice } from '../components/List';
 import { SECTIONS, Service } from '../services';
 import { colors, radius } from '../theme';
 
 type OnService = { onService: (s: Service) => void };
 
-const HeaderIcons = () => (
-  <>
-    {(['chatbubble-ellipses-outline', 'mail-outline', 'notifications-outline'] as const).map((n) => (
-      <Pressable key={n} onPress={notInMockup} hitSlop={6}>
-        <Ionicons name={n} size={22} color={colors.text} />
-      </Pressable>
-    ))}
-  </>
-);
+function HeaderIcons() {
+  const notInMockup = useMockupNotice();
+  return (
+    <>
+      {(['chatbubble-ellipses-outline', 'mail-outline', 'notifications-outline'] as const).map((n) => (
+        <Pressable key={n} onPress={notInMockup} hitSlop={6}>
+          <Ionicons name={n} size={22} color={colors.text} />
+        </Pressable>
+      ))}
+    </>
+  );
+}
 
 export function DocumentsScreen() {
+  const { t } = useLanguage();
+  const notInMockup = useMockupNotice();
   return (
-    <Screen title="Dokumenty" headerRight={<HeaderIcons />}>
+    <Screen title={t("Dokumenty")} headerRight={<HeaderIcons />}>
       <View style={styles.actions}>
-        <Pressable onPress={notInMockup}><Text style={styles.link}>Zarządzaj</Text></Pressable>
-        <Pressable onPress={notInMockup}><Text style={styles.link}>Dodaj</Text></Pressable>
+        <Pressable onPress={notInMockup}><Text style={styles.link}>{t("Zarządzaj")}</Text></Pressable>
+        <Pressable onPress={notInMockup}><Text style={styles.link}>{t("Dodaj")}</Text></Pressable>
       </View>
       <Pressable onPress={notInMockup} style={styles.docPlaceholder}>
         <Ionicons name="lock-closed-outline" size={28} color={colors.textMuted} />
-        <Text style={styles.docTitle}>Dokumenty niedostępne</Text>
-        <Text style={styles.muted}>W makiecie nie są wyświetlane żadne dokumenty.</Text>
+        <Text style={styles.docTitle}>{t("Dokumenty niedostępne")}</Text>
+        <Text style={styles.muted}>{t("W makiecie nie są wyświetlane żadne dokumenty.")}</Text>
       </Pressable>
     </Screen>
   );
 }
 
 export function ServicesScreen({ onService }: OnService) {
+  const { t } = useLanguage();
+  const notInMockup = useMockupNotice();
   return (
-    <Screen title="Usługi">
+    <Screen title={t("Usługi")}>
       <SearchBox onPress={notInMockup} />
       <Pressable onPress={notInMockup} hitSlop={8} style={styles.customize}>
-        <Text style={styles.link}>Dostosuj widok</Text>
+        <Text style={styles.link}>{t("Dostosuj widok")}</Text>
       </Pressable>
       {SECTIONS.map((sec) => (
         <View key={sec.title}>
-          <SectionHeader title={sec.title} />
+          <SectionHeader title={t(sec.title)} />
           <ServiceGroup items={sec.items} onPress={onService} />
         </View>
       ))}
@@ -52,11 +60,12 @@ export function ServicesScreen({ onService }: OnService) {
 }
 
 export function SearchScreen({ onService }: OnService) {
+  const { t } = useLanguage();
   const [q, setQ] = useState('');
   const all = SECTIONS.flatMap((s) => s.items);
-  const found = q.trim() ? all.filter((s) => s.title.toLowerCase().includes(q.trim().toLowerCase())) : [];
+  const found = q.trim() ? all.filter((s) => t(s.title).toLowerCase().includes(q.trim().toLowerCase())) : [];
   return (
-    <Screen title="Szukaj">
+    <Screen title={t("Szukaj")}>
       <SearchBox value={q} onChangeText={setQ} />
       {q.trim() !== '' &&
         (found.length ? (
@@ -64,43 +73,85 @@ export function SearchScreen({ onService }: OnService) {
             <ServiceGroup items={found} onPress={onService} />
           </View>
         ) : (
-          <Text style={[styles.muted, { marginTop: 20, textAlign: 'center' }]}>Brak wyników</Text>
+          <Text style={[styles.muted, { marginTop: 20, textAlign: 'center' }]}>{t("Brak wyników")}</Text>
         ))}
     </Screen>
   );
 }
 
 export function QrScreen() {
+  const { t } = useLanguage();
   return (
-    <Screen title="Kod QR">
+    <Screen title={t("Kod QR")}>
       <View style={styles.qrBox}>
         <Ionicons name="scan-outline" size={110} color={colors.textMuted} />
       </View>
-      <Text style={[styles.muted, { textAlign: 'center', marginTop: 16 }]}>Kod QR nie działa w makiecie.</Text>
+      <Text style={[styles.muted, { textAlign: 'center', marginTop: 16 }]}>{t("Kod QR nie działa w makiecie.")}</Text>
     </Screen>
   );
 }
 
 export function MoreScreen() {
+  const { language, selectLanguage, t } = useLanguage();
+  const notInMockup = useMockupNotice();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const items: Service[] = [
-    { id: 'ustawienia', title: 'Ustawienia', icon: [{ name: 'cog-outline', color: colors.link }] },
     { id: 'pomoc', title: 'Pomoc', icon: [{ name: 'help-circle-outline', color: colors.link }] },
     { id: 'o-aplikacji', title: 'O aplikacji (makieta)', icon: [{ name: 'information-outline', color: colors.link }] },
   ];
+
+  async function changeLanguage(next: Language) {
+    if (saving || language === next) return;
+    setSaving(true);
+    setSaveFailed(false);
+    try {
+      await selectLanguage(next);
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <Screen title="Więcej">
+    <Screen title={t("Więcej")}>
+      <View style={styles.settings}>
+        <Pressable style={styles.settingRow} onPress={() => setSettingsOpen((open) => !open)}
+          accessibilityRole="button" accessibilityState={{ expanded: settingsOpen }}>
+          <Ionicons name="cog-outline" size={22} color={colors.link} />
+          <Text style={styles.settingLabel}>{t('Ustawienia')}</Text>
+          <Ionicons name={settingsOpen ? 'chevron-up' : 'chevron-down'} size={17} color={colors.chevron} />
+        </Pressable>
+        {settingsOpen && (
+          <View style={styles.languageOptions} accessibilityRole="radiogroup" accessibilityLabel={t('Język aplikacji')}>
+            <Text style={styles.muted}>{t('Język aplikacji')}</Text>
+            {(Object.keys(LANGUAGES) as Language[]).map((option) => (
+              <Pressable key={option} style={styles.settingRow} onPress={() => void changeLanguage(option)}
+                disabled={saving} accessibilityRole="radio" accessibilityLanguage={option}
+                accessibilityState={{ checked: option === language, disabled: saving }}>
+                <Text style={styles.settingLabel}>{LANGUAGES[option]}</Text>
+                {option === language && <Ionicons name="checkmark" size={20} color={colors.link} />}
+              </Pressable>
+            ))}
+            {saveFailed && <Text accessibilityRole="alert" style={styles.muted}>{t('Nie udało się zapisać ustawienia języka.')}</Text>}
+          </View>
+        )}
+      </View>
       <ServiceGroup items={items} onPress={notInMockup} />
     </Screen>
   );
 }
 
 function SearchBox(props: { value?: string; onChangeText?: (t: string) => void; onPress?: () => void }) {
+  const { t } = useLanguage();
   return (
     <Pressable style={styles.search} onPress={props.onPress} disabled={!props.onPress}>
       <Ionicons name="search" size={17} color={colors.textMuted} />
       <TextInput
         style={styles.searchInput}
-        placeholder="Szukaj"
+        placeholder={t("Szukaj")}
         placeholderTextColor={colors.textMuted}
         value={props.value}
         onChangeText={props.onChangeText}
@@ -112,6 +163,10 @@ function SearchBox(props: { value?: string; onChangeText?: (t: string) => void; 
 }
 
 const styles = StyleSheet.create({
+  settings: { backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: 12, paddingHorizontal: 16 },
+  settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  settingLabel: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '600' },
+  languageOptions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator, paddingVertical: 10 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16, marginBottom: 10 },
   link: { color: colors.link, fontSize: 14, fontWeight: '600' },
   customize: { alignSelf: 'flex-end', marginTop: 12, marginRight: 4 },

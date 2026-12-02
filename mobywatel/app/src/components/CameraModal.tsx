@@ -1,3 +1,4 @@
+import { useLanguage } from '../language';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,6 +45,7 @@ async function toPhoto(source: {
 }
 
 export default function CameraModal({ visible, onPhoto, onClose }: Props) {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const camera = useRef<CameraView>(null);
   const session = useRef(0);
@@ -97,7 +99,7 @@ export default function CameraModal({ visible, onPhoto, onClose }: Props) {
         {visible && <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" />}
 
         <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-          <Pressable onPress={close} hitSlop={12} style={styles.roundBtn} accessibilityLabel="Zamknij aparat">
+          <Pressable onPress={close} hitSlop={12} style={styles.roundBtn} accessibilityLabel={t("Zamknij aparat")}>
             <Ionicons name="close" size={26} color="#fff" />
           </Pressable>
           <MockupBadge />
@@ -106,17 +108,17 @@ export default function CameraModal({ visible, onPhoto, onClose }: Props) {
 
         {photoError && (
           <Text accessibilityRole="alert" style={[styles.error, { top: insets.top + 60 }]}>
-            Nie udało się przygotować zdjęcia.
+            {t("Nie udało się przygotować zdjęcia.")}
           </Text>
         )}
 
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
-          <Pressable onPress={pickFromLibrary} style={styles.sideBtn} accessibilityLabel="Wybierz z biblioteki">
+          <Pressable onPress={pickFromLibrary} style={styles.sideBtn} accessibilityLabel={t("Wybierz z biblioteki")}>
             <Ionicons name="images" size={26} color="#fff" />
-            <Text style={styles.sideText}>Biblioteka</Text>
+            <Text style={styles.sideText}>{t("Biblioteka")}</Text>
           </Pressable>
 
-          <Pressable onPress={shoot} style={styles.shutterOuter} accessibilityLabel="Zrób zdjęcie">
+          <Pressable onPress={shoot} style={styles.shutterOuter} accessibilityLabel={t("Zrób zdjęcie")}>
             <View style={styles.shutterInner}>{busy && <ActivityIndicator color="#151515" />}</View>
           </Pressable>
 

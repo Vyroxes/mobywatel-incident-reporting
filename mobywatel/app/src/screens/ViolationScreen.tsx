@@ -1,3 +1,4 @@
+import { useLanguage } from '../language';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +22,7 @@ type Props = {
 
 /** „Naruszenie środowiskowe”: jeden przycisk otwiera aparat (zdjęcie → wysyłka); niżej „Moje zgłoszenia” ze statusami. */
 export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }: Props) {
+  const { t } = useLanguage();
   const [reports, setReports] = useState<ReportSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,8 +53,8 @@ export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }
 
   return (
     <Screen
-      title="Naruszenie środowiskowe"
-      backLabel="Usługi"
+      title={t("Naruszenie środowiskowe")}
+      backLabel={t("Usługi")}
       onBack={onBack}
       largeTitle={false}
       refreshing={refreshing}
@@ -61,18 +63,18 @@ export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }
       <View style={styles.hero}>
         <ServiceIcon icon={VIOLATION_ICON} size={32} background={HERO_BACKGROUND} />
       </View>
-      <Text style={styles.title}>Zgłoś zdarzenie, które szkodzi środowisku</Text>
-      <Text style={styles.lead}>Twoje zgłoszenie przekażemy właściwej służbie.</Text>
+      <Text style={styles.title}>{t("Zgłoś zdarzenie, które szkodzi środowisku")}</Text>
+      <Text style={styles.lead}>{t("Twoje zgłoszenie przekażemy właściwej służbie.")}</Text>
 
       <Pressable onPress={onReport} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button">
         <Ionicons name="camera" size={22} color="#fff" />
-        <Text style={styles.buttonText}>Zgłoś naruszenie</Text>
+        <Text style={styles.buttonText}>{t("Zgłoś naruszenie")}</Text>
       </Pressable>
-      <Text style={styles.hint}>Zrób zdjęcie. Rodzaj naruszenia i właściwą służbę ustalimy za Ciebie.</Text>
+      <Text style={styles.hint}>{t("Zrób zdjęcie. Rodzaj naruszenia i właściwą służbę ustalimy za Ciebie.")}</Text>
 
       {reports && reports.length > 0 && (
         <>
-          <Text style={styles.section}>Moje zgłoszenia</Text>
+          <Text style={styles.section}>{t("Moje zgłoszenia")}</Text>
           <View style={styles.card}>
             {reports.map((r, i) => (
               <ReportRow key={r.id} report={r} last={i === reports.length - 1} onPress={() => onOpen(r.id)} />
@@ -80,7 +82,7 @@ export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }
           </View>
         </>
       )}
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={styles.error}>{t(error)}</Text>}
     </Screen>
   );
 }
@@ -99,6 +101,7 @@ const rowIcon = (report: ReportSummary): IconName =>
   report.status === 'REJECTED' ? 'close-circle-outline' : report.category ? CATEGORY_ICON[report.category] : 'hourglass';
 
 function ReportRow({ report, last, onPress }: { report: ReportSummary; last: boolean; onPress: () => void }) {
+  const { language, t } = useLanguage();
   return (
     <Pressable
       onPress={onPress}
@@ -109,12 +112,12 @@ function ReportRow({ report, last, onPress }: { report: ReportSummary; last: boo
         <Ionicons name={rowIcon(report)} size={28} color={colors.text} />
       </View>
       <View style={styles.rowContent}>
-        <Text style={styles.rowTitle}>{reportTitle(report)}</Text>
+        <Text style={styles.rowTitle}>{t(reportTitle(report))}</Text>
         <StatusBadge status={report.status} />
         <Text style={styles.rowMeta} numberOfLines={1}>
-          {report.mainDelegation?.institutionName ?? REPORT_STATUS[report.status].description}
+          {report.mainDelegation?.institutionName ?? t(REPORT_STATUS[report.status].description)}
         </Text>
-        <Text style={styles.rowMeta}>{report.number} · {formatDate(report.createdAt)}</Text>
+        <Text style={styles.rowMeta}>{report.number} · {formatDate(report.createdAt, language)}</Text>
       </View>
       <Ionicons name="chevron-forward" size={17} color={colors.chevron} />
     </Pressable>

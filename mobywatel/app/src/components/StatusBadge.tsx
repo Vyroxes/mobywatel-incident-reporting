@@ -1,13 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { ReportStatus } from '../api';
 import { REPORT_STATUS } from '../i18n';
+import { useLanguage } from '../language';
 
 export default function StatusBadge({ status }: { status: ReportStatus }) {
+  const { t } = useLanguage();
   const info = REPORT_STATUS[status];
   return (
     <View style={[styles.badge, { backgroundColor: `${info.color}2E`, borderColor: info.color }]}>
       <View style={[styles.dot, { backgroundColor: info.color }]} />
-      <Text style={[styles.text, { color: info.color }]}>{info.label}</Text>
+      <Text style={[styles.text, { color: info.color }]}>{t(info.label)}</Text>
     </View>
   );
 }

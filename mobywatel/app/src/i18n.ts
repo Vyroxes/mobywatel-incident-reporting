@@ -79,5 +79,5 @@ export const PROTECTED_AREA: Record<string, string> = {
   NATURE_LANDSCAPE_COMPLEX: 'zespół przyrodniczo-krajobrazowy',
 };
 
-export const formatDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+export const formatDate = (iso: string | null, locale: string) =>
+  iso ? new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';

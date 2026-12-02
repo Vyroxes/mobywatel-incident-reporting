@@ -1,3 +1,4 @@
+import { useLanguage } from '../language';
 import { ReactNode, useState } from 'react';
 import { Animated, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +28,7 @@ type Props = {
 export default function Screen({
   title, headerRight, children, onBack, backLabel, largeTitle = true, refreshing, onRefresh, scrollable = true,
 }: Props) {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const [scrollY] = useState(() => new Animated.Value(0));
   const smallTitleOpacity = largeTitle ? scrollY.interpolate({ inputRange: [30, 60], outputRange: [0, 1], extrapolate: 'clamp' }) : 1;
@@ -41,7 +43,7 @@ export default function Screen({
         </Animated.Text>
         <View style={styles.left}>
           {onBack ? (
-            <Pressable onPress={onBack} hitSlop={10} style={styles.back} accessibilityLabel="Wstecz">
+            <Pressable onPress={onBack} hitSlop={10} style={styles.back} accessibilityLabel={t("Wstecz")}>
               <Ionicons name="chevron-back" size={24} color={colors.link} />
               {backLabel && <Text style={styles.backLabel}>{backLabel}</Text>}
             </Pressable>

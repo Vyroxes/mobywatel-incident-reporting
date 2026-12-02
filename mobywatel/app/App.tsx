@@ -3,7 +3,8 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MockupWatermark } from './src/components/Mockup';
-import { notInMockup } from './src/components/List';
+import { useMockupNotice } from './src/components/List';
+import { LanguageProvider } from './src/language';
 import CameraModal from './src/components/CameraModal';
 import LocationPicker from './src/components/LocationPicker';
 import ReportStatus, { ReportState } from './src/components/ReportStatus';
@@ -22,6 +23,11 @@ type Overlay = { kind: 'none' } | { kind: 'violation' } | { kind: 'details'; id:
 const errorMessage = (e: unknown) => (e instanceof ReportError ? e.message : 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.');
 
 export default function App() {
+  return <LanguageProvider><AppContent /></LanguageProvider>;
+}
+
+function AppContent() {
+  const notInMockup = useMockupNotice();
   const [tab, setTab] = useState<Tab>('uslugi');
   const [overlay, setOverlay] = useState<Overlay>({ kind: 'none' });
   const [cameraOpen, setCameraOpen] = useState(false);

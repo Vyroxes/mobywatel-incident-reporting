@@ -1,21 +1,24 @@
+import { useLanguage } from '../language';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 
 /** Czerwona plakietka w miejscu logo — na każdym ekranie. */
 export function MockupBadge() {
+  const { t } = useLanguage();
   return (
     <View style={styles.badge}>
-      <Text style={styles.badgeText}>MAKIETA</Text>
+      <Text style={styles.badgeText}>{t("MAKIETA")}</Text>
     </View>
   );
 }
 
 /** Ukośny znak wodny „MAKIETA” na całym ekranie; nie przechwytuje dotyku. */
 export function MockupWatermark() {
+  const { t } = useLanguage();
   return (
     <View pointerEvents="none" style={styles.watermark}>
       {Array.from({ length: 7 }, (_, i) => (
-        <Text key={i} style={styles.watermarkText}>MAKIETA</Text>
+        <Text key={i} style={styles.watermarkText}>{t("MAKIETA")}</Text>
       ))}
     </View>
   );

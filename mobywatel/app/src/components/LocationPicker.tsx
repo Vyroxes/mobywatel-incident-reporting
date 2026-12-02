@@ -1,3 +1,4 @@
+import { useLanguage } from '../language';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +22,7 @@ const KIELCE: Coords = { latitude: 50.8703, longitude: 20.6275 };
  * pinezką na mapie, współrzędnymi albo adresem; wysyłka dopiero po wskazaniu miejsca.
  */
 export default function LocationPicker({ onCancel, onConfirm }: Props) {
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const [center, setCenter] = useState<Coords>(KIELCE);
   const [pin, setPin] = useState<Coords | null>(null);
@@ -57,9 +59,9 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.root]}>
-      <Screen title="Miejsce zdarzenia" backLabel="Wróć" onBack={onCancel} largeTitle={false} scrollable={false}>
+      <Screen title={t("Miejsce zdarzenia")} backLabel={t("Wróć")} onBack={onCancel} largeTitle={false} scrollable={false}>
         <Text style={styles.lead}>
-          Zdjęcie nie ma zapisanej lokalizacji. Postaw pinezkę na mapie albo wpisz współrzędne lub adres.
+          {t("Zdjęcie nie ma zapisanej lokalizacji. Postaw pinezkę na mapie albo wpisz współrzędne lub adres.")}
         </Text>
 
         <View style={styles.search}>
@@ -68,27 +70,27 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={search}
-            placeholder="Adres albo współrzędne, np. 53.4285, 14.5528"
+            placeholder={t("Adres albo współrzędne, np. 53.4285, 14.5528")}
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
             autoCorrect={false}
             style={styles.input}
-            accessibilityLabel="Adres albo współrzędne"
+            accessibilityLabel={t("Adres albo współrzędne")}
           />
           {busy ? (
             <ActivityIndicator color={colors.link} />
           ) : (
             <Pressable onPress={search} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.searchButton}>Szukaj</Text>
+              <Text style={styles.searchButton}>{t("Szukaj")}</Text>
             </Pressable>
           )}
         </View>
-        {message && <Text style={styles.message}>{message}</Text>}
+        {message && <Text style={styles.message}>{t(message)}</Text>}
 
         <View style={styles.map}>
           <MapPicker center={center} pin={pin} onPick={pick} />
         </View>
-        <Text style={styles.coords}>{pin ? `Pinezka: ${formatCoords(pin)}` : 'Dotknij mapy, aby postawić pinezkę.'}</Text>
+        <Text style={styles.coords}>{pin ? `${t('Pinezka')}: ${formatCoords(pin)}` : t('Dotknij mapy, aby postawić pinezkę.')}</Text>
 
         <Pressable
           onPress={() => pin && onConfirm(pin)}
@@ -98,7 +100,7 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
           accessibilityState={{ disabled: !pin }}
         >
           <Ionicons name="send" size={18} color="#fff" />
-          <Text style={styles.buttonText}>Wyślij zgłoszenie</Text>
+          <Text style={styles.buttonText}>{t("Wyślij zgłoszenie")}</Text>
         </Pressable>
       </Screen>
     </View>

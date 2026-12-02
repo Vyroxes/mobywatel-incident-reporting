@@ -1,3 +1,4 @@
+import { useLanguage } from '../language';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,6 +14,7 @@ const REFRESH_EVERY_MS = 2_000;
 
 /** Podgląd zgłoszenia: status, instytucje, do których sprawa została przekazana, i zdjęcie „po”. */
 export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack: () => void }) {
+  const { language, t } = useLanguage();
   const [report, setReport] = useState<ReportDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [afterPhoto, setAfterPhoto] = useState<PhotoSource | null>(null);
@@ -90,32 +92,32 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
   }, [id, hasAfterPhoto]);
 
   return (
-    <Screen title="Zgłoszenie" onBack={onBack}>
+    <Screen title={t("Zgłoszenie")} onBack={onBack}>
       {!report && !error && <ActivityIndicator color={colors.text} style={styles.loading} />}
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={styles.error}>{t(error)}</Text>}
       {report && (
         <>
           <View style={styles.card}>
-            <Text style={styles.title}>{reportTitle(report)}</Text>
+            <Text style={styles.title}>{t(reportTitle(report))}</Text>
             <StatusBadge status={report.status} />
-            <Text style={styles.text}>{REPORT_STATUS[report.status].description}</Text>
-            <Text style={styles.meta}>{report.number} · wysłane {formatDate(report.createdAt)}</Text>
+            <Text style={styles.text}>{t(REPORT_STATUS[report.status].description)}</Text>
+            <Text style={styles.meta}>{report.number} · {t('wysłane')} {formatDate(report.createdAt, language)}</Text>
           </View>
 
           {report.hasAfterPhoto && afterPhoto && (
             <>
-              <Text style={styles.section}>Po interwencji</Text>
+              <Text style={styles.section}>{t("Po interwencji")}</Text>
               <Image source={afterPhoto} style={styles.photo} onError={() => retryAfterPhoto.current?.()} />
             </>
           )}
 
-          <Text style={styles.section}>Gdzie przekazaliśmy sprawę</Text>
+          <Text style={styles.section}>{t("Gdzie przekazaliśmy sprawę")}</Text>
           {report.delegations.length === 0 ? (
             <View style={styles.card}>
               <Text style={styles.text}>
                 {report.status === 'PROCESSING' || report.status === 'RECEIVED'
-                  ? 'Ustalamy właściwą służbę…'
-                  : 'Sprawa nie została przekazana do żadnej instytucji.'}
+                  ? t('Ustalamy właściwą służbę…')
+                  : t('Sprawa nie została przekazana do żadnej instytucji.')}
               </Text>
             </View>
           ) : (
@@ -131,7 +133,7 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
             rejected={report.status === 'REJECTED'}
           />
 
-          <Text style={styles.section}>Miejsce</Text>
+          <Text style={styles.section}>{t("Miejsce")}</Text>
           {/* Mapa w aplikacji, nie w nowym oknie przeglądarki. */}
           {place && (
             <View style={styles.card}>
@@ -148,44 +150,43 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
 }
 
 function DelegationRow({ delegation }: { delegation: Delegation }) {
+  const { language, t } = useLanguage();
+  const channel = delegation.channel ? t(DELIVERY_CHANNEL[delegation.channel]) : null;
   return (
     <View style={styles.delegation}>
       <Ionicons name="business" size={22} color={colors.link} />
       <View style={styles.delegationContent}>
         <Text style={styles.institution}>{delegation.institutionName}</Text>
-        {REASON[delegation.reason] && <Text style={styles.text}>{REASON[delegation.reason]}</Text>}
+        {REASON[delegation.reason] && <Text style={styles.text}>{t(REASON[delegation.reason])}</Text>}
         <Text style={styles.meta}>
-          {DELEGATION_STATUS[delegation.status]}
-          {delegation.sentAt ? ` · wysłano ${sentVia(delegation)}${formatDate(delegation.sentAt)}` : ''}
+          {t(DELEGATION_STATUS[delegation.status])}
+          {delegation.sentAt && ` · ${[t('wysłano'), channel, formatDate(delegation.sentAt, language)].filter(Boolean).join(' ')}`}
         </Text>
-        {delegation.rejectionReason && <Text style={styles.meta}>Odpowiedź: {delegation.rejectionReason}</Text>}
+        {delegation.rejectionReason && <Text style={styles.meta}>{t('Odpowiedź')}: {delegation.rejectionReason}</Text>}
       </View>
     </View>
   );
-}
-
-function sentVia(delegation: Delegation) {
-  return delegation.channel ? `${DELIVERY_CHANNEL[delegation.channel]} ` : '';
 }
 
 type FindingsProps = { findings: Findings; elapsedMillis?: number; delegated: boolean; rejected: boolean };
 
 /** Krótko, co system ustalił — żeby było widać, dlaczego ta służba. Odrzucone wyjaśnia sam opis statusu, bez zdania od AI. */
 function FindingsCard({ findings, elapsedMillis, delegated, rejected }: FindingsProps) {
+  const { t } = useLanguage();
   const lines = [
-    !rejected && findings.categorySource === 'AI' && findings.aiSummary && `Na zdjęciu: ${findings.aiSummary}`,
-    findings.municipality && `Gmina: ${findings.municipality}${findings.county ? `, ${findings.county}` : ''}`,
+    !rejected && findings.categorySource === 'AI' && findings.aiSummary && `${t('Na zdjęciu')}: ${findings.aiSummary}`,
+    findings.municipality && `${t('Gmina')}: ${findings.municipality}${findings.county ? `, ${findings.county}` : ''}`,
     findings.forestOwnership === 'STATE_FOREST' &&
-      `Grunt Lasów Państwowych, nadleśnictwo ${findings.forestDistrict}${findings.forestRange ? `, leśnictwo ${findings.forestRange}` : ''}`,
-    findings.forestOwnership === 'OTHER_FOREST' && 'Las poza Lasami Państwowymi',
-    findings.forestAddress && `Adres leśny: ${findings.forestAddress}`,
-    ...findings.protectedAreas.map((a) => `${PROTECTED_AREA[a.type] ?? 'obszar chroniony'}: ${a.name}`),
-    elapsedMillis != null && `Od wysłania do ${delegated ? 'przekazania' : 'decyzji'}: ${(elapsedMillis / 1000).toFixed(1)} s`,
+      `${t('Grunt Lasów Państwowych, nadleśnictwo')} ${findings.forestDistrict}${findings.forestRange ? `, ${t('leśnictwo')} ${findings.forestRange}` : ''}`,
+    findings.forestOwnership === 'OTHER_FOREST' && t('Las poza Lasami Państwowymi'),
+    findings.forestAddress && `${t('Adres leśny')}: ${findings.forestAddress}`,
+    ...findings.protectedAreas.map((a) => `${t(PROTECTED_AREA[a.type] ?? 'obszar chroniony')}: ${a.name}`),
+    elapsedMillis != null && `${t(delegated ? 'Od wysłania do przekazania' : 'Od wysłania do decyzji')}: ${(elapsedMillis / 1000).toFixed(1)} s`,
   ].filter(Boolean) as string[];
   if (lines.length === 0) return null;
   return (
     <>
-      <Text style={styles.section}>Co ustaliliśmy</Text>
+      <Text style={styles.section}>{t("Co ustaliliśmy")}</Text>
       <View style={[styles.card, styles.findings]}>
         {lines.map((line) => <Text key={line} style={styles.text}>{line}</Text>)}
       </View>

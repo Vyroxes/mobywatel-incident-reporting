@@ -3,14 +3,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
 import { Service } from '../services';
 import ServiceIcon from './ServiceIcon';
+import { useLanguage } from '../language';
 
-export const notInMockup = () => Alert.alert('Makieta', 'Ta funkcja nie jest dostępna w makiecie.');
+export function useMockupNotice() {
+  const { t } = useLanguage();
+  return () => Alert.alert(t('Makieta'), t('Ta funkcja nie jest dostępna w makiecie.'));
+}
 
 export function SectionHeader({ title }: { title: string }) {
   return <Text style={styles.section}>{title}</Text>;
 }
 
 export function ServiceGroup({ items, onPress }: { items: Service[]; onPress: (s: Service) => void }) {
+  const { t } = useLanguage();
   return (
     <View style={styles.card}>
       {items.map((item, i) => (
@@ -22,7 +27,7 @@ export function ServiceGroup({ items, onPress }: { items: Service[]; onPress: (s
             accessibilityRole="button"
           >
             <ServiceIcon icon={item.icon} />
-            <Text style={styles.rowTitle}>{item.title}</Text>
+            <Text style={styles.rowTitle}>{t(item.title)}</Text>
             <Ionicons name="chevron-forward" size={17} color={colors.chevron} />
           </Pressable>
         </View>

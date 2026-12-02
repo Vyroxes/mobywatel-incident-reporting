@@ -1,3 +1,4 @@
+import { useLanguage } from '../language';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius } from '../theme';
@@ -13,6 +14,7 @@ export default function ReportStatus({ state, onClose, onRetry }: {
   onClose: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useLanguage();
   if (state.kind === 'idle') return null;
   return (
     // Zwykła nakładka zamiast Modal: na iOS drugi Modal nie pokaże się, gdy pierwszy (aparat) jeszcze się zamyka.
@@ -22,7 +24,7 @@ export default function ReportStatus({ state, onClose, onRetry }: {
           {state.kind === 'sending' && (
             <>
               <ActivityIndicator size="large" color="#fff" />
-              <Text style={styles.title}>Wysyłanie zgłoszenia…</Text>
+              <Text style={styles.title}>{t("Wysyłanie zgłoszenia…")}</Text>
             </>
           )}
           {state.kind === 'sent' && (
@@ -30,9 +32,9 @@ export default function ReportStatus({ state, onClose, onRetry }: {
               <View style={[styles.circle, { backgroundColor: colors.success }]}>
                 <Ionicons name="checkmark" size={40} color="#fff" />
               </View>
-              <Text style={styles.title}>Zgłoszenie wysłane</Text>
-              <Text style={styles.text}>Numer zgłoszenia: {state.id}</Text>
-              <Text style={styles.text}>Rodzaj sprawy i właściwą służbę ustalimy w ciągu kilkunastu sekund. Status zobaczysz na liście „Moje zgłoszenia”.</Text>
+              <Text style={styles.title}>{t("Zgłoszenie wysłane")}</Text>
+              <Text style={styles.text}>{t('Numer zgłoszenia')}: {state.id}</Text>
+              <Text style={styles.text}>{t("Rodzaj sprawy i właściwą służbę ustalimy w ciągu kilkunastu sekund. Status zobaczysz na liście „Moje zgłoszenia”.")}</Text>
             </>
           )}
           {state.kind === 'error' && (
@@ -40,18 +42,18 @@ export default function ReportStatus({ state, onClose, onRetry }: {
               <View style={[styles.circle, { backgroundColor: colors.accent }]}>
                 <Ionicons name="close" size={40} color="#fff" />
               </View>
-              <Text style={styles.title}>Nie wysłano zgłoszenia</Text>
-              <Text style={styles.text}>{state.message}</Text>
+              <Text style={styles.title}>{t("Nie wysłano zgłoszenia")}</Text>
+              <Text style={styles.text}>{t(state.message)}</Text>
               {state.retryable && (
                 <Pressable style={styles.button} onPress={onRetry} accessibilityRole="button">
-                  <Text style={styles.buttonText}>Spróbuj ponownie</Text>
+                  <Text style={styles.buttonText}>{t("Spróbuj ponownie")}</Text>
                 </Pressable>
               )}
             </>
           )}
           {state.kind !== 'sending' && (
             <Pressable style={styles.button} onPress={onClose}>
-              <Text style={styles.buttonText}>Zamknij</Text>
+              <Text style={styles.buttonText}>{t("Zamknij")}</Text>
             </Pressable>
           )}
         </View>
