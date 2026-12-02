@@ -7,6 +7,7 @@ import { useMockupNotice } from './src/components/List';
 import { LanguageProvider } from './src/language';
 import CameraModal from './src/components/CameraModal';
 import LocationPicker from './src/components/LocationPicker';
+import ReportPreview from './src/components/ReportPreview';
 import ReportStatus, { ReportState } from './src/components/ReportStatus';
 import TabBar, { Tab } from './src/components/TabBar';
 import { DocumentsScreen, MoreScreen, QrScreen, SearchScreen, ServicesScreen } from './src/screens/Screens';
@@ -40,12 +41,13 @@ function AppContent() {
   const pendingSubmission = useRef<ReportSubmission | null>(null);
   const sending = useRef(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  /** Zdjęcie (base64) bez miejsca w metadanych czeka, aż użytkownik je wskaże. */
-  const [picking, setPicking] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Photo | null>(null);
+  const [editingLocation, setEditingLocation] = useState(false);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (picking) return setPicking(null), true;
+      if (editingLocation) return setEditingLocation(false), true;
+      if (draft) return setDraft(null), true;
       if (overlay.kind === 'details') return setOverlay({ kind: 'violation' }), true;
       if (overlay.kind === 'violation') return setOverlay({ kind: 'none' }), true;
       if (tab === 'uslugi') return false;
@@ -53,7 +55,7 @@ function AppContent() {
       return true;
     });
     return () => sub.remove();
-  }, [tab, overlay, picking]);
+  }, [tab, overlay, draft, editingLocation]);
 
   function onService(s: Service) {
     if (s.id !== VIOLATION_ID) return notInMockup();
@@ -69,11 +71,10 @@ function AppContent() {
     }
   }
 
-  /** Miejsce tylko z metadanych zdjęcia; gdy ich brak, wskazuje je użytkownik. */
-  function onPhoto({ base64, coords }: Photo) {
+  function onPhoto(photo: Photo) {
     setCameraOpen(false);
-    if (coords) send(base64, coords);
-    else setPicking(base64);
+    setDraft(photo);
+    setEditingLocation(!photo.coords);
   }
 
   function send(base64: string, coords: Coords) {
@@ -84,7 +85,7 @@ function AppContent() {
       setReport({ kind: 'error', message: errorMessage(e) });
       return;
     }
-    setPicking(null);
+    setDraft(null);
     void submitPending();
   }
 
@@ -140,9 +141,23 @@ function AppContent() {
         />
         <MockupWatermark />
       </View>
-      {picking && (
-        <LocationPicker onCancel={() => setPicking(null)} onConfirm={(coords) => send(picking, coords)} />
-      )}
+      {draft && (editingLocation ? (
+        <LocationPicker
+          initialCoords={draft.coords}
+          onCancel={() => setEditingLocation(false)}
+          onConfirm={(coords) => {
+            setDraft({ ...draft, coords });
+            setEditingLocation(false);
+          }}
+        />
+      ) : (
+        <ReportPreview
+          photo={draft}
+          onBack={() => setDraft(null)}
+          onEditLocation={() => setEditingLocation(true)}
+          onSubmit={() => { if (draft.coords) send(draft.base64, draft.coords); }}
+        />
+      ))}
       <CameraModal visible={cameraOpen} onPhoto={onPhoto} onClose={() => setCameraOpen(false)} />
       <ReportStatus
         state={report}

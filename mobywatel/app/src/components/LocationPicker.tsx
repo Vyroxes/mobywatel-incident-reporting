@@ -11,6 +11,7 @@ import { createThemedStyles } from '../appearance';
 import { radius } from '../theme';
 
 type Props = {
+  initialCoords: Coords | null;
   onCancel: () => void;
   onConfirm: (coords: Coords) => void;
 };
@@ -18,16 +19,12 @@ type Props = {
 /** Środek mapy na start, nie pinezka. */
 const KIELCE: Coords = { latitude: 50.8703, longitude: 20.6275 };
 
-/**
- * „Miejsce zdarzenia”, gdy zdjęcie nie ma go w metadanych: nakładka w aplikacji (nie nowe okno). Miejsce wskazuje się
- * pinezką na mapie, współrzędnymi albo adresem; wysyłka dopiero po wskazaniu miejsca.
- */
-export default function LocationPicker({ onCancel, onConfirm }: Props) {
+export default function LocationPicker({ initialCoords, onCancel, onConfirm }: Props) {
   const { styles, colors, scheme } = useStyles();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
-  const [center, setCenter] = useState<Coords>(KIELCE);
-  const [pin, setPin] = useState<Coords | null>(null);
+  const [center, setCenter] = useState<Coords>(initialCoords ?? KIELCE);
+  const [pin, setPin] = useState<Coords | null>(initialCoords);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -63,7 +60,7 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
     <View style={[StyleSheet.absoluteFill, styles.root]}>
       <Screen title={t("Miejsce zdarzenia")} backLabel={t("Wróć")} onBack={onCancel} largeTitle={false} scrollable={false}>
         <Text style={styles.lead}>
-          {t("Zdjęcie nie ma zapisanej lokalizacji. Postaw pinezkę na mapie albo wpisz współrzędne lub adres.")}
+          {t('Postaw pinezkę na mapie albo wpisz współrzędne lub adres.')}
         </Text>
 
         <View style={styles.search}>
@@ -102,8 +99,8 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
           accessibilityRole="button"
           accessibilityState={{ disabled: !pin }}
         >
-          <Ionicons name="send" size={18} color={colors.onPrimary} />
-          <Text style={styles.buttonText}>{t("Wyślij zgłoszenie")}</Text>
+          <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
+          <Text style={styles.buttonText}>{t('Potwierdź miejsce')}</Text>
         </Pressable>
       </Screen>
     </View>
