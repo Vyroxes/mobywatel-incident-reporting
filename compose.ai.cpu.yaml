@@ -1,0 +1,8 @@
+services:
+  ollama:
+    environment:
+      CUDA_VISIBLE_DEVICES: '-1'
+    deploy:
+      resources:
+        reservations:
+          devices: !reset []

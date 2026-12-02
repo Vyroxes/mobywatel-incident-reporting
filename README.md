@@ -25,8 +25,8 @@ Uruchamiasz projekt po świeżym `git clone`? Wykonaj kroki po kolei. Szczegół
 4. Uruchom stos i poczekaj, aż wstanie ([rozdział 3](#3-uruchomienie-stosu)).
 5. Uruchom test e2e ([rozdział 4](#4-automatyczny-test-e2e-dla-agenta)). Potrzebne jest zdjęcie, na którym widać problem.
    W repozytorium nie ma zdjęć testowych. Jeśli użytkownik nie podał ścieżki do zdjęcia, poproś go o nią.
-6. Test przeszedł, gdy po routingu zgłoszenie ma status `DELEGATED` i kategorię ustawioną przez AI, a w Mailpicie jest
-   wiadomość z jego numerem. Po krokach instytucji status to `RESOLVED`.
+6. Obieg zgłoszenia działa, gdy po routingu jest status `DELEGATED`, Mailpit ma wiadomość z numerem sprawy, a po
+   zamknięciu pojawia się `RESOLVED` i zdjęcie „po”. Test AI wymaga dodatkowo kategorii i trasy bez `FALLBACK_NO_CATEGORY`.
 
 Nie uruchamiaj usług `caddy`, `ngrok` ani `cloudflared`. To publiczny tunel, który wymaga tokenów, a do testu lokalnego
 nie jest potrzebny.
@@ -34,6 +34,16 @@ nie jest potrzebny.
 ## Wymagania
 
 - Docker z Compose v2. Opis zakłada Docker Desktop (Windows, macOS). Na Linuksie przeczytaj uwagę w rozdziale 1.
+- Przed pobraniem obrazów i modeli sprawdź, czy działa Compose i silnik Dockera, oraz ile pamięci widzą kontenery:
+
+  ```bash
+  docker compose version
+  docker info --format 'RAM Dockera (bajty): {{.MemTotal}} | kernel: {{.KernelVersion}}'
+  ```
+
+  Na Windows z backendem Hyper-V limit pamięci ustawisz w Docker Desktop w **Settings → Resources → Advanced**.
+  Silnik WSL 2 korzysta z limitu pamięci WSL. Przy około 2 GiB RAM w Dockerze w testach działał obieg zapasowy,
+  ale Ollama nie ukończyła klasyfikacji nawet z `AI_TIMEOUT=300s`. Limit czasu nie zwiększa dostępnej pamięci.
 - Internet. Potrzebny jest do pobrania obrazów i zależności (Maven, npm) przy budowaniu, a w czasie działania do
   rejestrów publicznych i katalogu JST. Modele językowe działają lokalnie.
 - Około 15 GB wolnego miejsca (obrazy i ~8,3 GB modeli) i 16 GB RAM.
@@ -114,23 +124,48 @@ Backend używa dwóch modeli:
 - `hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF:Q8_0` (5,1 GB) to Bielik. Na podstawie opisu wybiera kategorię
   i pisze po polsku jedno zdanie podsumowania dla obywatela.
 
-Uruchom Ollamę na porcie `11435` w jednym z wariantów:
+### Windows (PowerShell)
+
+W katalogu repozytorium uruchom:
+
+```powershell
+.\scripts\start-ollama.ps1
+```
+
+Skrypt pobiera obraz Ollamy, gdy go brakuje, i potwierdza w logach, że Ollama wykryła CUDA. Na Windows z kartą NVIDIA,
+gdy nie działa dostęp do GPU, próbuje zainstalować lub zaktualizować WSL i ponawia próbę. Gdy CUDA nadal jest
+niedostępna, uruchamia ten sam serwis na CPU, korzystając z tego samego wolumenu modeli. Po starcie pobiera oba modele.
+`-SkipWslRepair` pomija instalację lub aktualizację WSL, a `-SkipModelPull` pomija pobieranie modeli.
+
+CUDA do uruchomienia modeli jest w obrazie Ollamy. Windows potrzebuje aktualnego sterownika NVIDIA oraz włączonego
+**Use the WSL 2 based engine** w ustawieniach Docker Desktop. Po instalacji WSL może być potrzebny restart Windows.
+Skrypt nie zmienia silnika Docker Desktop ani sterownika karty. Po ich przygotowaniu uruchom go ponownie. Zobacz
+[wymagania GPU w Docker Desktop](https://docs.docker.com/desktop/features/gpu/) i
+[instrukcję uruchomienia silnika WSL 2](https://docs.docker.com/desktop/features/wsl/).
+
+Jeśli wcześniej uruchomiono natywną Ollamę lub stary kontener `zgloszenia-ollama` na porcie `11435`, zatrzymaj
+tę instancję przed uruchomieniem skryptu. Na CPU ustaw w `.env` `AI_TIMEOUT=300s`.
+
+### Linux i macOS
+
+Uruchom jeden wariant Ollamy na porcie `11435`:
 
 ```bash
-# Karta NVIDIA (Docker Desktop z WSL2 albo Linux z NVIDIA Container Toolkit)
+# Linux z kartą NVIDIA i NVIDIA Container Toolkit
 docker compose -f compose.ai.yaml up -d
 
 # Bez karty NVIDIA: ta sama Ollama na CPU. W .env ustaw AI_TIMEOUT=300s.
-docker run -d --name zgloszenia-ollama --restart unless-stopped -p 11435:11434 -e OLLAMA_KEEP_ALIVE=30m -v zgloszenia_ollama:/root/.ollama ollama/ollama
+docker compose -f compose.ai.yaml -f compose.ai.cpu.yaml up -d
 
 # macOS: Docker nie używa tam karty graficznej, szybsza jest Ollama zainstalowana w systemie
 OLLAMA_HOST=0.0.0.0:11435 ollama serve
 ```
 
-Bez karty NVIDIA polecenie z `compose.ai.yaml` kończy się błędem `could not select device driver "nvidia"`. Wtedy użyj
-wariantu na CPU.
+Jeśli wariant NVIDIA zgłasza błąd sterownika albo brak `libnvidia-ml.so.1`, sprawdź
+[konfigurację NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+lub uruchom wariant CPU. `docker compose -f compose.ai.yaml logs ollama` pokazuje, czy Ollama wykryła `library=CUDA`.
 
-Pobierz oba modele. Ten sam sposób działa we wszystkich wariantach. Każde polecenie kończy się odpowiedzią
+Jeśli skrypt nie pobrał modeli, pobierz je ręcznie. Ten sam sposób działa we wszystkich wariantach. Każde polecenie kończy się odpowiedzią
 `{"status":"success"}`, a modele zostają w wolumenie `zgloszenia_ollama`.
 
 PowerShell:
@@ -177,13 +212,27 @@ minutę lub dwie.
 
 ```powershell
 foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration") {
-  do { Start-Sleep -Seconds 5; $ok = try { Invoke-RestMethod $url | Out-Null; $true } catch { $false } } until ($ok)
+  $deadline = (Get-Date).AddMinutes(5)
+  do {
+    $ok = try { Invoke-RestMethod $url -TimeoutSec 5 | Out-Null; $true } catch { $false }
+    if (!$ok) {
+      if ((Get-Date) -ge $deadline) { throw "Nie działa $url. Sprawdź logi app i keycloak (polecenie niżej)." }
+      Start-Sleep -Seconds 5
+    }
+  } until ($ok)
 }
 ```
 
 ```bash
 for url in http://localhost:8090/actuator/health http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration; do
-  until curl -sf -o /dev/null "$url"; do sleep 5; done
+  deadline=$((SECONDS + 300))
+  until curl -sf --max-time 5 -o /dev/null "$url"; do
+    if (( SECONDS >= deadline )); then
+      echo "Nie działa $url. Sprawdź logi app i keycloak (polecenie niżej)." >&2
+      exit 1
+    fi
+    sleep 5
+  done
 done
 ```
 
@@ -198,7 +247,9 @@ docker compose -f compose.yaml -f tunnel/compose.yaml -f e2e/compose.yaml build 
 docker compose -f compose.yaml -f tunnel/compose.yaml -f e2e/compose.yaml up -d --no-deps app
 ```
 
-Po zmianie `.env` wystarczy odtworzyć backend: `up -d --no-deps --force-recreate app` z tymi samymi trzema plikami.
+Po zmianie parametrów backendu w `.env`, np. `AI_TIMEOUT`, odtwórz `app` poleceniem
+`up -d --no-deps --force-recreate app` z tymi samymi trzema plikami. Po zmianie ustawień Keycloak odtwórz również
+`keycloak`. Zmiana danych logowania istniejącej bazy wymaga aktualizacji konta w PostgreSQL.
 
 ## 4. Automatyczny test e2e (dla agenta)
 
@@ -236,9 +287,16 @@ $details.decision | Select-Object outcome, reason | Format-List
 $details.delegations | Select-Object institutionName, channel, status | Format-List
 
 # 3. Wiadomość do instytucji w Mailpicie i token z linku do sprawy
-$mail = (Invoke-RestMethod "$mailpit/api/v1/search?query=$($details.number)").messages | Select-Object -First 1
+if ($details.status -ne 'DELEGATED') { throw "Oczekiwano DELEGATED, otrzymano $($details.status)." }
+$mailDeadline = (Get-Date).AddSeconds(60)
+do {
+  $mail = (Invoke-RestMethod "$mailpit/api/v1/search?query=$($details.number)" -TimeoutSec 5).messages | Select-Object -First 1
+  if (!$mail) { Start-Sleep -Seconds 2 }
+} until ($mail -or (Get-Date) -ge $mailDeadline)
+if (!$mail) { throw "Brak wiadomości w Mailpicie dla $($details.number)." }
 $text = (Invoke-RestMethod "$mailpit/api/v1/message/$($mail.ID)").Text
 $token = [regex]::Match($text, 'token=([A-Za-z0-9._-]+)').Groups[1].Value
+if (!$token) { throw 'Brak linku delegacji w wiadomości.' }
 
 # 4. Instytucja przyjmuje sprawę i zamyka ją zdjęciem „po” (curl.exe, bo PowerShell 5.1 nie wysyła formularzy z plikiem)
 (Invoke-RestMethod -Method Post "$api/api/delegations/$token/accept").status
@@ -276,8 +334,15 @@ echo "$NUMBER status=$STATUS category=$(echo "$DETAILS" | field category) reason
 echo "$DETAILS" | grep -o '"institutionName":"[^"]*"\|"channel":"[^"]*"'
 
 # 3. Wiadomość do instytucji w Mailpicie i token z linku do sprawy
-MAIL_ID=$(curl -s "$MAILPIT/api/v1/search?query=$NUMBER" | field ID)
+if [ "$STATUS" != DELEGATED ]; then echo "Oczekiwano DELEGATED, otrzymano $STATUS." >&2; exit 1; fi
+for _ in $(seq 30); do
+  MAIL_ID=$(curl -sf --max-time 5 "$MAILPIT/api/v1/search?query=$NUMBER" | field ID)
+  [ -n "$MAIL_ID" ] && break
+  sleep 2
+done
+if [ -z "$MAIL_ID" ]; then echo "Brak wiadomości w Mailpicie dla $NUMBER." >&2; exit 1; fi
 TOKEN=$(curl -s "$MAILPIT/api/v1/message/$MAIL_ID" | grep -o 'token=[A-Za-z0-9._-]*' | head -1 | cut -d= -f2)
+if [ -z "$TOKEN" ]; then echo 'Brak linku delegacji w wiadomości.' >&2; exit 1; fi
 
 # 4. Instytucja przyjmuje sprawę i zamyka ją zdjęciem „po”
 curl -sf -X POST "$API/api/delegations/$TOKEN/accept" | field status
@@ -309,8 +374,9 @@ Otwórz http://localhost:8098/e2e.html. Po lewej jest telefon z aplikacją, po p
 
 1. W telefonie otwórz zakładkę **Usługi**, potem **Naruszenie środowiskowe** i **Zgłoś naruszenie**.
 2. Kliknij **Biblioteka** i wybierz zdjęcie (albo zrób je kamerą).
-3. Na ekranie **Miejsce zdarzenia** wpisz adres albo współrzędne i kliknij **Szukaj** (albo dotknij mapy), a potem
-   **Wyślij zgłoszenie**.
+3. Jeśli zdjęcie nie ma GPS, na ekranie **Miejsce zdarzenia** wpisz adres albo współrzędne i kliknij **Szukaj** lub
+   dotknij mapy. Następnie kliknij **Potwierdź miejsce**. Na ekranie **Podgląd zgłoszenia** sprawdź zdjęcie i pinezkę,
+   popraw miejsce w razie potrzeby i kliknij **Wyślij zgłoszenie**.
 4. Po kilku sekundach w skrzynce pojawi się wiadomość do instytucji, a licznik się zatrzyma.
 5. Otwórz wiadomość i kliknij link do sprawy. Strona instytucji otworzy się w tym samym okienku. Kliknij **Przyjmuję**,
    a potem **Zamknij ze zdjęciem „po”**. Przycisk **To nie nasze** przekazuje sprawę odbiorcy zapasowemu.
@@ -348,7 +414,7 @@ są w nich zastąpione atrapami, więc nie potrzebują Ollamy ani internetu, poz
 docker compose -f compose.yaml -f tunnel/compose.yaml -f e2e/compose.yaml down      # dane w bazie zostają
 docker compose -f compose.yaml -f tunnel/compose.yaml -f e2e/compose.yaml down -v   # usuwa też bazę i logi
 docker compose -f compose.ai.yaml down                                              # Ollama z compose.ai.yaml
-docker rm -f zgloszenia-ollama                                                      # Ollama na CPU
+docker compose -f compose.ai.yaml -f compose.ai.cpu.yaml down                       # Ollama na CPU
 docker volume rm zgloszenia_ollama                                                  # modele (~8,3 GB)
 ```
 
@@ -367,7 +433,7 @@ Zdjęcia zgłoszeń leżą w `data/photos`, a klucze makiety w `mobywatel/serwer
 | `app` nie startuje, w logach `USER_ID_PEPPER must be set…`             | Brak sekretu albo jest krótszy niż 32 znaki (rozdział 1).                                                                                                                                                                                         |
 | `app` nie łączy się z bazą po zmianie `DB_PASSWORD`                    | Postgres ma konto z pierwszego startu. `down -v` usuwa bazę razem z danymi.                                                                                                                                                                       |
 | `compose up` przerywa się na `MAIL_REDIRECT_TO`                        | Zmienna jest pusta w `.env`. Ustaw dowolny adres, np. `skrzynka-testowa@localhost`.                                                                                                                                                               |
-| `compose.ai.yaml`: `could not select device driver "nvidia"`           | Brak karty NVIDIA albo jej obsługi w Dockerze. Użyj wariantu na CPU (rozdział 2).                                                                                                                                                                 |
+| `could not select device driver "nvidia"` lub brak `libnvidia-ml.so.1` | Docker nie udostępnia GPU kontenerowi. Na Windows sprawdź sterownik NVIDIA, silnik WSL 2 i uruchom skrypt z rozdziału 2. Jeśli CUDA nadal jest niedostępna, stos może działać na CPU. |
 | port zajęty przy `up`                                                  | Inna usługa używa jednego z portów z listy wymagań. Zatrzymaj ją albo zmień mapowanie portów w plikach Compose.                                                                                                                                   |
 
 ---
