@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
@@ -16,6 +16,7 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
   const [report, setReport] = useState<ReportDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [afterPhoto, setAfterPhoto] = useState<PhotoSource | null>(null);
+  const retryAfterPhoto = useRef<(() => void) | null>(null);
 
   const load = useCallback(
     () =>
@@ -47,11 +48,45 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
   const hasAfterPhoto = report?.hasAfterPhoto ?? false;
   useEffect(() => {
     if (!hasAfterPhoto) return;
+    const controller = new AbortController();
     let source: PhotoSource | null = null;
-    afterPhotoSource(id)
-      .then((loaded) => { source = loaded; setAfterPhoto(loaded); })
-      .catch(() => setAfterPhoto(null));
-    return () => { if (source?.uri.startsWith('blob:')) URL.revokeObjectURL(source.uri); };
+    let timer: ReturnType<typeof setTimeout>;
+
+    function release(photo: PhotoSource | null) {
+      if (photo?.uri.startsWith('blob:')) URL.revokeObjectURL(photo.uri);
+    }
+
+    function retry() {
+      if (controller.signal.aborted) return;
+      release(source);
+      source = null;
+      setAfterPhoto(null);
+      clearTimeout(timer);
+      timer = setTimeout(loadPhoto, REFRESH_EVERY_MS);
+    }
+
+    async function loadPhoto() {
+      try {
+        const loaded = await afterPhotoSource(id, controller.signal);
+        if (controller.signal.aborted) {
+          release(loaded);
+          return;
+        }
+        source = loaded;
+        setAfterPhoto(loaded);
+      } catch {
+        retry();
+      }
+    }
+
+    retryAfterPhoto.current = retry;
+    void loadPhoto();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      retryAfterPhoto.current = null;
+      release(source);
+    };
   }, [id, hasAfterPhoto]);
 
   return (
@@ -70,7 +105,7 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
           {report.hasAfterPhoto && afterPhoto && (
             <>
               <Text style={styles.section}>Po interwencji</Text>
-              <Image source={afterPhoto} style={styles.photo} />
+              <Image source={afterPhoto} style={styles.photo} onError={() => retryAfterPhoto.current?.()} />
             </>
           )}
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,6 +27,7 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const selectionVersion = useRef(0);
 
   function place(coords: Coords) {
     setPin(coords);
@@ -35,6 +36,7 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
   }
 
   function pick(coords: Coords) {
+    selectionVersion.current++;
     setPin(coords);
     setMessage(null);
   }
@@ -44,9 +46,11 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
     if (!text || busy) return;
     const typed = parseCoords(text);
     if (typed) return place(typed);
+    const version = selectionVersion.current;
     setBusy(true);
     const found = await searchAddress(text).catch(() => null);
     setBusy(false);
+    if (version !== selectionVersion.current) return;
     if (found) place(found);
     else setMessage('Nie znaleziono takiego adresu. Spróbuj inaczej albo postaw pinezkę na mapie.');
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import TabBar, { Tab } from './src/components/TabBar';
 import { DocumentsScreen, MoreScreen, QrScreen, SearchScreen, ServicesScreen } from './src/screens/Screens';
 import ReportDetailsScreen from './src/screens/ReportDetailsScreen';
 import ViolationScreen from './src/screens/ViolationScreen';
-import { Photo, prepareReport, ReportError, sendReport } from './src/report';
+import { newReportSubmission, Photo, prepareReport, ReportError, ReportSubmission, sendReport } from './src/report';
 import type { Coords } from './src/coords';
 import { Service, VIOLATION_ID } from './src/services';
 import { colors } from './src/theme';
@@ -26,6 +26,8 @@ export default function App() {
   const [overlay, setOverlay] = useState<Overlay>({ kind: 'none' });
   const [cameraOpen, setCameraOpen] = useState(false);
   const [report, setReport] = useState<ReportState>({ kind: 'idle' });
+  const pendingSubmission = useRef<ReportSubmission | null>(null);
+  const sending = useRef(false);
   const [refreshKey, setRefreshKey] = useState(0);
   /** Zdjęcie (base64) bez miejsca w metadanych czeka, aż użytkownik je wskaże. */
   const [picking, setPicking] = useState<string | null>(null);
@@ -63,15 +65,32 @@ export default function App() {
     else setPicking(base64);
   }
 
-  async function send(base64: string, coords: Coords) {
+  function send(base64: string, coords: Coords) {
+    if (pendingSubmission.current) return;
+    try {
+      pendingSubmission.current = newReportSubmission(base64, coords);
+    } catch (e) {
+      setReport({ kind: 'error', message: errorMessage(e) });
+      return;
+    }
     setPicking(null);
+    void submitPending();
+  }
+
+  async function submitPending() {
+    const submission = pendingSubmission.current;
+    if (!submission || sending.current) return;
+    sending.current = true;
     setReport({ kind: 'sending' });
     try {
-      const number = await sendReport(base64, coords);
+      const number = await sendReport(submission);
+      pendingSubmission.current = null;
       setReport({ kind: 'sent', id: number });
       setRefreshKey((k) => k + 1);
     } catch (e) {
-      setReport({ kind: 'error', message: errorMessage(e) });
+      setReport({ kind: 'error', message: errorMessage(e), retryable: true });
+    } finally {
+      sending.current = false;
     }
   }
 
@@ -114,7 +133,14 @@ export default function App() {
         <LocationPicker onCancel={() => setPicking(null)} onConfirm={(coords) => send(picking, coords)} />
       )}
       <CameraModal visible={cameraOpen} onPhoto={onPhoto} onClose={() => setCameraOpen(false)} />
-      <ReportStatus state={report} onClose={() => setReport({ kind: 'idle' })} />
+      <ReportStatus
+        state={report}
+        onRetry={submitPending}
+        onClose={() => {
+          pendingSubmission.current = null;
+          setReport({ kind: 'idle' });
+        }}
+      />
     </SafeAreaProvider>
   );
 }

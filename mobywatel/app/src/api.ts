@@ -116,10 +116,10 @@ export async function reportDetails(id: string): Promise<ReportDetails> {
  * W przeglądarce <Image> nie wysyła nagłówków (bez X-Reporter-Key makieta odpowiada 401),
  * więc tam zdjęcie pobieramy sami i podajemy jako blob.
  */
-export async function afterPhotoSource(id: string): Promise<PhotoSource> {
+export async function afterPhotoSource(id: string, signal?: AbortSignal): Promise<PhotoSource> {
   const uri = `${apiUrl()}/api/zgloszenia/${encodeURIComponent(id)}/zdjecie-po`;
   if (Platform.OS !== 'web') return { uri, headers: await headers() };
-  const res = await fetch(uri, { headers: await headers() });
+  const res = await fetch(uri, { headers: await headers(), signal });
   if (!res.ok) throw new ApiError('Nie udało się pobrać zdjęcia „po”.');
   return { uri: URL.createObjectURL(await res.blob()) };
 }

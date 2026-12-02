@@ -6,9 +6,13 @@ export type ReportState =
   | { kind: 'idle' }
   | { kind: 'sending' }
   | { kind: 'sent'; id: string }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string; retryable?: boolean };
 
-export default function ReportStatus({ state, onClose }: { state: ReportState; onClose: () => void }) {
+export default function ReportStatus({ state, onClose, onRetry }: {
+  state: ReportState;
+  onClose: () => void;
+  onRetry: () => void;
+}) {
   if (state.kind === 'idle') return null;
   return (
     // Zwykła nakładka zamiast Modal: na iOS drugi Modal nie pokaże się, gdy pierwszy (aparat) jeszcze się zamyka.
@@ -38,6 +42,11 @@ export default function ReportStatus({ state, onClose }: { state: ReportState; o
               </View>
               <Text style={styles.title}>Nie wysłano zgłoszenia</Text>
               <Text style={styles.text}>{state.message}</Text>
+              {state.retryable && (
+                <Pressable style={styles.button} onPress={onRetry} accessibilityRole="button">
+                  <Text style={styles.buttonText}>Spróbuj ponownie</Text>
+                </Pressable>
+              )}
             </>
           )}
           {state.kind !== 'sending' && (
