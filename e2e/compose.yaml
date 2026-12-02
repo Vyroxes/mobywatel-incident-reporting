@@ -1,6 +1,4 @@
-# End-to-end page (phone + Mailpit + Spring logs) — overlay on compose.yaml and tunnel/compose.yaml:
-#   docker compose -f compose.yaml -f tunnel/compose.yaml -f e2e/compose.yaml up -d --build e2e
-# Then open http://localhost:8098/e2e.html
+# Local demo overlay. Open http://localhost:8098/e2e.html after startup.
 
 x-node: &node
   image: 'node:24-alpine'
@@ -10,14 +8,40 @@ x-node: &node
     org.springframework.boot.ignore: true
 
 services:
-  # The page reads Spring logs from a file on a shared volume, so it needs no access to the Docker socket
+  keycloak:
+    environment:
+      - 'MOBYWATEL_JWKS_URL=http://mobywatel:3000/jwks.json'
+
   app:
+    restart: unless-stopped
+    build: .
+    env_file: .env
     environment:
       - 'LOGGING_FILE_NAME=/app/logs/app.log'
+      - 'OLLAMA_URL=http://ollama:11434'
+      - 'DB_URL=jdbc:postgresql://postgres:5432/reports'
+      - 'MAIL_HOST=mailpit'
+      - 'MAIL_PORT=1025'
+      - 'MAIL_REDIRECT_TO=${MAIL_REDIRECT_TO:?set it in .env so that no demo e-mail is addressed to a real institution}'
+      - 'KEYCLOAK_JWKS_URI=http://keycloak:8181/realms/zgloszenia/protocol/openid-connect/certs'
+      - 'PHOTO_STORAGE_DIRECTORY=/app/data/photos'
+      - 'INSTITUTIONS_FILE=/app/config/institutions.yaml'
+      - 'JST_FILE=/app/config/jst.yaml'
     volumes:
       - 'logs:/app/logs'
+      - './data:/app/data'
+      - './config:/app/config'
+    ports:
+      - '127.0.0.1:8090:8090'
+    depends_on:
+      - postgres
+      - mailpit
+      - keycloak
+      - ollama
+    labels:
+      org.springframework.boot.ignore: true
 
-  # mObywatel backend (mock); keys stay in mobywatel/serwer-guis/dane. Keycloak reads its JWKS through port 3000.
+  # mObywatel backend (mock); keys stay in mobywatel/serwer-guis/dane. Keycloak reads its JWKS over the Compose network.
   mobywatel:
     <<: *node
     command: [ 'node', '/app/server.js' ]
@@ -29,7 +53,7 @@ services:
     volumes:
       - './mobywatel/serwer-guis:/app'
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     depends_on:
       - app
       - keycloak

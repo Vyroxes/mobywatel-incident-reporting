@@ -28,7 +28,6 @@ services:
       - 'KC_BOOTSTRAP_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD}'
       - 'KC_HOSTNAME=${KEYCLOAK_PUBLIC_URL:-http://localhost:8181}'
       - 'KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true'
-      - 'KC_PROXY_HEADERS=xforwarded'
       - 'MOBYWATEL_JWKS_URL=${MOBYWATEL_JWKS_URL:-http://host.docker.internal:3000/jwks.json}'
     volumes:
       - './keycloak:/opt/keycloak/data/import:ro'

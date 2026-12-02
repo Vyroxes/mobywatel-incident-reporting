@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repo = Split-Path -Parent $PSScriptRoot
-$gpuCompose = @('compose', '-f', (Join-Path $repo 'compose.ai.yaml'))
+$gpuCompose = @('compose', '-f', (Join-Path $repo 'compose.yaml'), '-f', (Join-Path $repo 'compose.ai.yaml'))
 $cpuCompose = $gpuCompose + @('-f', (Join-Path $repo 'compose.ai.cpu.yaml'))
 $cudaPrerequisiteFailure = $false
 
