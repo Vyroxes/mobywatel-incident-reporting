@@ -8,6 +8,7 @@ import blackcloud.backend.shared.domain.GeoPoint;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.multipart.MultipartFile;
 
 public record SubmitReportRequest(
@@ -19,7 +20,8 @@ public record SubmitReportRequest(
         @NotNull(message = LOCATION_REQUIRED)
         @DecimalMin(value = "-180", message = LOCATION_INVALID)
         @DecimalMax(value = "180", message = LOCATION_INVALID)
-        Double longitude
+        Double longitude,
+        @Size(max = 500) String address
 ) {
 
     private static final String PHOTO_REQUIRED = "{photo.file.required}";
@@ -35,7 +37,8 @@ public record SubmitReportRequest(
                 UserRef.of(clientId, userId),
                 idempotencyKey,
                 bytesOf(photo),
-                GeoPoint.of(latitude, longitude)
+                GeoPoint.of(latitude, longitude),
+                address
         );
     }
 }

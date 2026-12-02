@@ -20,6 +20,7 @@ public record Report(
         String photoId,
         String afterPhotoId,
         GeoPoint location,
+        String address,
         Category category,
         Category suggestedCategory,
         ReportStatus status,
@@ -46,6 +47,7 @@ public record Report(
                 draft.photoId(),
                 null,
                 draft.location(),
+                draft.address(),
                 null,
                 null,
                 RECEIVED,
@@ -63,7 +65,7 @@ public record Report(
     }
 
     public boolean canMoveTo(ReportStatus target) {
-        return status != RESOLVED && status != target;
+        return status != RESOLVED && status != ReportStatus.CANCELLED && status != target;
     }
 
     private static String numberOf(Instant now, RandomGenerator random) {

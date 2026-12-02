@@ -27,6 +27,7 @@ export const REPORT_STATUS: Record<ReportStatus, StatusInfo> = {
   NEEDS_REVIEW: { label: 'Do wyjaśnienia', description: 'Nie udało się przekazać sprawy żadnej służbie. Wyjaśniamy to.', color: '#FF8A3D' },
   EMERGENCY: { label: 'Dzwoń 112', description: 'Zagrożenie życia lub pożar zgłasza się pod numer 112.', color: '#E3243B' },
   NOT_PUBLIC_ROAD: { label: 'Droga niepubliczna', description: 'To nie jest droga publiczna, więc nie ma służby, do której można przekazać sprawę.', color: '#8C9BB0' },
+  CANCELLED: { label: 'Anulowane', description: 'Służba anulowała zgłoszenie.', color: '#8C9BB0' },
   REJECTED: { label: 'Odrzucone', description: 'Na zdjęciu nie widać naruszenia środowiskowego ani uszkodzenia drogi, więc sprawy nie przekazaliśmy żadnej służbie.', color: '#8C9BB0' },
 };
 
@@ -38,6 +39,7 @@ export const DELEGATION_STATUS: Record<DelegationStatus, string> = {
   ACCEPTED: 'przyjęte',
   REJECTED: '„to nie nasze” — sprawa poszła dalej',
   CLOSED: 'zamknięte',
+  CANCELLED: 'Anulowane',
 };
 
 export const DELIVERY_CHANNEL: Record<DeliveryChannel, string> = {

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="002-report-status-history" author="backend">
+        <addColumn tableName="report">
+            <column name="address" type="varchar(500)"/>
+        </addColumn>
+        <sql><![CDATA[
+            CREATE TABLE report_status_history (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                report_id varchar(36) NOT NULL REFERENCES report(id) ON DELETE CASCADE,
+                status varchar(32) NOT NULL,
+                changed_at timestamp with time zone NOT NULL
+            );
+            CREATE INDEX idx_report_status_history ON report_status_history (report_id, changed_at, id);
+
+            INSERT INTO report_status_history (report_id, status, changed_at)
+            SELECT id, 'RECEIVED', created_at FROM report;
+
+            INSERT INTO report_status_history (report_id, status, changed_at)
+            SELECT report_id, 'DELEGATED', sent_at
+            FROM delegation
+            WHERE sent_at IS NOT NULL AND report_id IN (SELECT id FROM report WHERE status != 'DELEGATED');
+
+            INSERT INTO report_status_history (report_id, status, changed_at)
+            SELECT id, status, updated_at FROM report WHERE status != 'RECEIVED';
+        ]]></sql>
+        <sql splitStatements="false"><![CDATA[
+            CREATE FUNCTION record_report_status_change() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF TG_OP = 'INSERT' THEN
+                    INSERT INTO report_status_history (report_id, status, changed_at)
+                    VALUES (NEW.id, NEW.status, NEW.created_at);
+                ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
+                    INSERT INTO report_status_history (report_id, status, changed_at)
+                    VALUES (NEW.id, NEW.status, NEW.updated_at);
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+        ]]></sql>
+        <sql>
+            CREATE TRIGGER report_status_change
+            AFTER INSERT OR UPDATE OF status ON report
+            FOR EACH ROW EXECUTE FUNCTION record_report_status_change();
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

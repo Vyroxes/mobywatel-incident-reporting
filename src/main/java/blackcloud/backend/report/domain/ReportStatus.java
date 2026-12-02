@@ -10,4 +10,5 @@ public enum ReportStatus {
     EMERGENCY,
     NOT_PUBLIC_ROAD,
     REJECTED,
+    CANCELLED,
 }

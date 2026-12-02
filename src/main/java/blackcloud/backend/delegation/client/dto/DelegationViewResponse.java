@@ -12,6 +12,7 @@ public record DelegationViewResponse(
         ReportStatus reportStatus,
         double latitude,
         double longitude,
+        String address,
         Instant submittedAt,
         boolean hasAfterPhoto,
         Instant expiresAt
@@ -26,6 +27,7 @@ public record DelegationViewResponse(
                 report.status(),
                 report.location().latitude(),
                 report.location().longitude(),
+                report.address(),
                 report.createdAt(),
                 report.afterPhotoId() != null,
                 view.delegation().expiresAt()

@@ -1,14 +1,17 @@
 import { useLanguage } from '../language';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { createThemedStyles } from '../appearance';
 
-/** Czerwona plakietka w miejscu logo — na każdym ekranie. */
+/** Stylizowany orzełek makiety. */
 export function MockupBadge() {
   const { styles } = useStyles();
   const { t } = useLanguage();
   return (
-    <View style={styles.badge}>
-      <Text style={styles.badgeText}>{t("MAKIETA")}</Text>
+    <View style={styles.badge} accessible accessibilityRole="image" accessibilityLabel={t('MAKIETA')}>
+      <Svg width={21} height={21} viewBox="0 0 24 24" fill="#fff">
+        <Path d="M12 5.4 14.2 4l2.8 1.1-2.2 1.2-1 2.8 3.8-.9 3.4-3v4.4l-3.1 3.1 3.1-.9-1.6 3.2-3.7 1.2 2 2-2.2 1.3-2.2-2.1v2l1.5 2h-5.6l1.5-2v-2l-2.2 2.1-2.2-1.3 2-2L4.6 15 3 11.8l3.1.9L3 9.6V5.2l3.4 3 3.8.9V7.2Z" />
+      </Svg>
     </View>
   );
 }
@@ -27,8 +30,7 @@ export function MockupWatermark() {
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  badge: { backgroundColor: colors.accent, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
+  badge: { width: 30, height: 28, borderRadius: 7, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   watermark: {
     position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden',
     justifyContent: 'space-around', alignItems: 'center',

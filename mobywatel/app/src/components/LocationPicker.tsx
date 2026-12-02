@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Screen from './Screen';
+import './LocationPicker.css';
 import MapPicker from './MapPicker';
 import { Coords, formatCoords, parseCoords } from '../coords';
 import { searchAddress } from '../geocode';
@@ -15,7 +16,7 @@ type Props = {
   saving: boolean;
   saveError: string | null;
   onCancel: () => void;
-  onConfirm: (coords: Coords) => void;
+  onConfirm: (coords: Coords, address?: string) => void;
 };
 
 /** Środek mapy na start, nie pinezka. */
@@ -27,12 +28,15 @@ export default function LocationPicker({ initialCoords, saving, saveError, onCan
   const insets = useSafeAreaInsets();
   const [center, setCenter] = useState<Coords>(initialCoords ?? KIELCE);
   const [pin, setPin] = useState<Coords | null>(initialCoords);
+  const [address, setAddress] = useState<string>();
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const selectionVersion = useRef(0);
 
-  function place(coords: Coords) {
+  function place(coords: Coords, selectedAddress?: string) {
+    setAddress(selectedAddress);
     setPin(coords);
     setCenter(coords);
     setMessage(null);
@@ -40,6 +44,7 @@ export default function LocationPicker({ initialCoords, saving, saveError, onCan
 
   function pick(coords: Coords) {
     selectionVersion.current++;
+    setAddress(undefined);
     setPin(coords);
     setMessage(null);
   }
@@ -54,7 +59,7 @@ export default function LocationPicker({ initialCoords, saving, saveError, onCan
     const found = await searchAddress(text).catch(() => null);
     setBusy(false);
     if (version !== selectionVersion.current) return;
-    if (found) place(found);
+    if (found) place(found.coords, found.address);
     else setMessage('Nie znaleziono takiego adresu. Spróbuj inaczej albo postaw pinezkę na mapie.');
   }
 
@@ -65,11 +70,14 @@ export default function LocationPicker({ initialCoords, saving, saveError, onCan
           {t('Postaw pinezkę na mapie albo wpisz współrzędne lub adres.')}
         </Text>
 
-        <View style={styles.search}>
+        <View style={[styles.search, searchFocused && styles.searchFocused]}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
+            nativeID="incident-location-search"
             value={query}
             onChangeText={setQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             onSubmitEditing={search}
             placeholder={t("Adres albo współrzędne, np. 53.4285, 14.5528")}
             placeholderTextColor={colors.textMuted}
@@ -96,7 +104,7 @@ export default function LocationPicker({ initialCoords, saving, saveError, onCan
         <Text style={styles.coords}>{pin ? `${t('Pinezka')}: ${formatCoords(pin)}` : t('Dotknij mapy, aby postawić pinezkę.')}</Text>
 
         <Pressable
-          onPress={() => pin && onConfirm(pin)}
+          onPress={() => pin && onConfirm(pin, address)}
           disabled={!pin || saving}
           style={({ pressed }) => [styles.button, (!pin || saving) && styles.disabled, pressed && styles.pressed, { marginBottom: insets.bottom + 12 }]}
           accessibilityRole="button"
@@ -115,9 +123,10 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   lead: { color: colors.textSecondary, fontSize: 15, lineHeight: 20, marginHorizontal: 4, marginTop: 4 },
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.search,
-    borderRadius: radius.md, paddingHorizontal: 12, minHeight: 44, marginTop: 12,
+    borderRadius: radius.md, paddingHorizontal: 12, minHeight: 44, marginTop: 12, borderWidth: 1, borderColor: 'transparent',
   },
-  input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
+  searchFocused: { borderColor: colors.link },
+  input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 15, paddingVertical: 10, paddingHorizontal: 4 },
   searchButton: { color: colors.link, fontSize: 15, fontWeight: '600' },
   message: { color: colors.error, fontSize: 13, marginTop: 8, marginHorizontal: 4 },
   map: { flex: 1, minHeight: 220, marginTop: 12, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface },

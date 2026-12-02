@@ -13,6 +13,7 @@ public interface DelegationRepositoryPort {
     void update(Delegation delegation);
 
     Optional<Delegation> findById(String delegationId);
+    Optional<Delegation> findLockedById(String delegationId);
 
     Map<String, List<Delegation>> findByReportIds(Collection<String> reportIds);
 }

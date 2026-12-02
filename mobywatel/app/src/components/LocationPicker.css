@@ -1,0 +1,4 @@
+#incident-location-search:focus,
+#service-search:focus {
+  outline: none;
+}

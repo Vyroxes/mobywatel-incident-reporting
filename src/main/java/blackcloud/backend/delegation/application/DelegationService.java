@@ -1,6 +1,7 @@
 package blackcloud.backend.delegation.application;
 
 import static blackcloud.backend.report.domain.ReportStatus.ACCEPTED;
+import static blackcloud.backend.report.domain.ReportStatus.CANCELLED;
 import static blackcloud.backend.report.domain.ReportStatus.DELEGATED;
 import static blackcloud.backend.report.domain.ReportStatus.NEEDS_REVIEW;
 import static blackcloud.backend.shared.domain.DomainException.forbidden;
@@ -37,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
@@ -93,26 +95,39 @@ class DelegationService implements DelegationFacade {
     }
 
     @Override
+    @Transactional
     public Delegation accept(String token) {
-        var accepted = delegationOf(token).accept(Instant.now(clock));
+        var accepted = lockedDelegationOf(token).accept(Instant.now(clock));
         saveResponse(accepted);
         reports.changeStatus(accepted.reportId(), ACCEPTED);
         return accepted;
     }
 
     @Override
+    @Transactional
     public Delegation reject(String token, String reason) {
         requireReason(reason);
-        var rejected = delegationOf(token).reject(reason, Instant.now(clock));
+        var rejected = lockedDelegationOf(token).reject(reason, Instant.now(clock));
         saveResponse(rejected);
         handOver(rejected);
         return rejected;
     }
 
     @Override
+    @Transactional
+    public Delegation cancel(String token, String reason) {
+        requireReason(reason);
+        var cancelled = lockedDelegationOf(token).cancel(reason.strip(), Instant.now(clock));
+        saveResponse(cancelled);
+        reports.changeStatus(cancelled.reportId(), CANCELLED);
+        return cancelled;
+    }
+
+    @Override
+    @Transactional
     public Delegation close(String token, byte[] afterPhoto) {
         requireAfterPhoto(afterPhoto);
-        return closedWith(delegationOf(token).close(Instant.now(clock)),
+        return closedWith(lockedDelegationOf(token).close(Instant.now(clock)),
                 photos.upload(new UploadPhotoCommand(afterPhoto)));
     }
 
@@ -197,6 +212,12 @@ class DelegationService implements DelegationFacade {
     private Delegation delegationOf(String token) {
         return links.signer().verify(token, Instant.now(clock))
                 .flatMap(repository::findById)
+                .orElseThrow(() -> forbidden(LINK_INVALID_KEY));
+    }
+
+    private Delegation lockedDelegationOf(String token) {
+        return links.signer().verify(token, Instant.now(clock))
+                .flatMap(repository::findLockedById)
                 .orElseThrow(() -> forbidden(LINK_INVALID_KEY));
     }
 

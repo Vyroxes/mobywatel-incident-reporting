@@ -11,5 +11,6 @@
     <include file="db/changelog/delegation/changelog.xml"/>
     <include file="db/changelog/routing/changelog.xml"/>
     <include file="db/changelog/registry/changelog.xml"/>
+    <include file="db/changelog/report/002-status-history.xml"/>
 
 </databaseChangeLog>

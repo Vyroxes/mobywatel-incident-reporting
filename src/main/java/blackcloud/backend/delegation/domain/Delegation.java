@@ -110,6 +110,11 @@ public record Delegation(
         return with(REJECTED, sentAt, now, truncated(reason));
     }
 
+    public Delegation cancel(String reason, Instant now) {
+        requireStatusIn(OPEN);
+        return with(CANCELLED, sentAt, now, truncated(reason));
+    }
+
     public Delegation close(Instant now) {
         requireStatusIn(OPEN);
         return with(CLOSED, sentAt, now, null);

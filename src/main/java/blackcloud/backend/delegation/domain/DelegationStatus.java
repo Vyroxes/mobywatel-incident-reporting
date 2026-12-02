@@ -7,6 +7,7 @@ public enum DelegationStatus {
     SENT,
     ACCEPTED,
     REJECTED,
+    CANCELLED,
     CLOSED,
     ;
 

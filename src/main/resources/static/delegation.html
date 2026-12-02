@@ -21,6 +21,9 @@
   .card { background:var(--panel); border:1px solid var(--edge); border-radius:22px; padding:26px 28px; }
   .letter p { margin:8px 0; }
   .letter b { display:inline-block; min-width:200px; color:var(--muted); font-size:13px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; }
+  .letter .place-row { display:grid; grid-template-columns:min(200px, 45%) minmax(0, 1fr); column-gap:.25em; align-items:baseline; }
+  .place-row b { min-width:0; }
+  .place-value { overflow-wrap:anywhere; }
   #institution { font-weight:700; }
   a { color:var(--green-light); }
   .photos { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:16px; }
@@ -64,7 +67,7 @@
     <p><b>Dlaczego Państwo:</b> <span id="reason"></span></p>
     <p><b>Zgłoszenie:</b> <span id="number"></span> z <span id="submitted"></span></p>
     <p><b>Rodzaj sprawy:</b> <span id="category"></span></p>
-    <p><b>Miejsce:</b> <span id="place"></span> · <a id="map" target="_blank" rel="noopener">mapa</a></p>
+    <p class="place-row"><b>Miejsce:</b> <span class="place-value"><span id="place"></span> · <a id="map" target="_blank" rel="noopener">mapa</a></span></p>
     <p><b>Status:</b> <span id="status" class="status"></span></p>
     <p class="note">Link ważny do <span id="expires"></span>, działa tylko dla tej sprawy.</p>
   </section>
@@ -78,12 +81,17 @@
     <div class="actions">
       <button id="acceptButton" class="accept">Przyjmuję</button>
       <button id="rejectButton" class="reject">To nie nasze</button>
+      <button id="cancelButton" class="reject">Anuluj</button>
       <button id="closeButton" class="close">Zamknij ze zdjęciem „po”</button>
     </div>
     <div id="rejectForm" hidden>
       <textarea id="rejectReason" maxlength="500" placeholder="Dlaczego to nie Państwa sprawa? Np. grunt prywatny, właściwa jest gmina…"></textarea>
       <button id="rejectSend" class="reject">Wyślij odpowiedź</button>
     </div>
+    <form id="cancelForm" hidden>
+      <textarea id="cancelReason" maxlength="500" required aria-label="Powód anulowania zgłoszenia" placeholder="Podaj powód anulowania zgłoszenia…"></textarea>
+      <button type="submit" class="reject">Wyślij odpowiedź</button>
+    </form>
     <div id="closeForm" hidden>
       <input id="afterFile" type="file" accept="image/jpeg,image/png">
       <button id="closeSend" class="close">Zamknij sprawę</button>
@@ -96,7 +104,7 @@
     category: { WASTE: 'odpady', WATER: 'zanieczyszczenie wody', NATURE: 'szkoda w przyrodzie', AIR: 'zanieczyszczenie powietrza',
       ENERGY: 'infrastruktura energetyczna', ROAD_DAMAGE: 'uszkodzenie drogi', FIRE: 'ogień', UNKNOWN: 'nieustalony' },
     status: { PENDING: 'w wysyłce', NO_ADDRESS: 'brak adresu', SEND_FAILED: 'błąd wysyłki', SENT: 'czeka na przyjęcie',
-      ACCEPTED: 'przyjęta', REJECTED: 'odesłana jako „to nie nasze”', CLOSED: 'zamknięta' },
+      ACCEPTED: 'przyjęta', REJECTED: 'odesłana jako „to nie nasze”', CLOSED: 'zamknięta', CANCELLED: 'anulowana' },
     reason: { WASTE_ON_STATE_FOREST_LAND: 'odpady leżą na gruncie w zarządzie Lasów Państwowych',
       WASTE_IN_NATIONAL_PARK: 'odpady leżą na terenie parku narodowego', WASTE_ON_OTHER_LAND: 'odpady leżą poza gruntami Lasów Państwowych, na terenie gminy',
       WATER_POLLUTION: 'zanieczyszczenie wody — właściwy gospodarz wód',
@@ -135,7 +143,8 @@
     $('number').textContent = view.reportNumber;
     $('submitted').textContent = time(view.submittedAt);
     $('category').textContent = label('category', view.category || 'UNKNOWN');
-    $('place').textContent = `${view.latitude.toFixed(6)}, ${view.longitude.toFixed(6)}`;
+    const coordinates = `${view.latitude.toFixed(6)}, ${view.longitude.toFixed(6)}`;
+    $('place').textContent = view.address ? view.address + ' (' + coordinates + ')' : coordinates;
     $('map').href = `https://www.openstreetmap.org/?mlat=${view.latitude}&mlon=${view.longitude}#map=17/${view.latitude}/${view.longitude}`;
     $('status').textContent = label('status', d.status);
     $('expires').textContent = time(view.expiresAt);
@@ -146,6 +155,7 @@
     $('acceptButton').disabled = d.status !== 'SENT';
     $('rejectButton').disabled = !open;
     $('closeButton').disabled = !open;
+    $('cancelButton').disabled = !open;
     ['letter', 'photos', 'respond'].forEach((id) => $(id).hidden = false);
   }
 
@@ -155,14 +165,28 @@
     if (res.status === 403) return load();
     const body = await res.json().catch(() => ({}));
     $('message').textContent = res.ok ? 'Zapisano. Dziękujemy.' : (body.detail || 'Nie udało się zapisać.');
-    $('rejectForm').hidden = true;
-    $('closeForm').hidden = true;
+    showForm(null);
     await load();
   }
 
   $('acceptButton').onclick = () => send('/accept');
-  $('rejectButton').onclick = () => { $('rejectForm').hidden = false; $('closeForm').hidden = true; };
-  $('closeButton').onclick = () => { $('closeForm').hidden = false; $('rejectForm').hidden = true; };
+  function showForm(active) {
+    for (const id of ['rejectForm', 'cancelForm', 'closeForm']) $(id).hidden = id !== active;
+  }
+
+  $('rejectButton').onclick = () => showForm('rejectForm');
+  $('cancelButton').onclick = () => showForm('cancelForm');
+  $('closeButton').onclick = () => showForm('closeForm');
+  $('cancelForm').onsubmit = (event) => {
+    event.preventDefault();
+    const reason = $('cancelReason').value.trim();
+    if (!reason) {
+      $('message').textContent = 'Wpisz powód anulowania.';
+      $('cancelReason').focus();
+      return;
+    }
+    send('/cancel', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
+  };
   $('rejectSend').onclick = () => send('/reject', { headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason: $('rejectReason').value }) });
   $('closeSend').onclick = () => {

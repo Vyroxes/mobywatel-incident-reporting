@@ -7,6 +7,7 @@ public record NewReport(
         String userIdHash,
         String idempotencyKey,
         String photoId,
-        GeoPoint location
+        GeoPoint location,
+        String address
 ) {
 }

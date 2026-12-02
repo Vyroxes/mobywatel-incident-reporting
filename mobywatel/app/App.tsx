@@ -110,6 +110,10 @@ function AppContent() {
 
   function onPhoto(photo: Photo) {
     setCameraOpen(false);
+    if (draft) {
+      if (!draft.submissionStarted) void persistDraft({ ...draft, base64: photo.base64, coords: draft.coords ?? photo.coords });
+      return;
+    }
     try {
       const next = newReportDraft(photo);
       setDraft(next);
@@ -125,7 +129,7 @@ function AppContent() {
     if (!draft?.coords || draftBusy || pendingSubmission.current) return;
     if (!draft.submissionStarted && !await persistDraft({ ...draft, submissionStarted: true })) return;
     pendingSubmission.current = {
-      photoBase64: draft.base64, coords: draft.coords, idempotencyKey: draft.idempotencyKey,
+      photoBase64: draft.base64, coords: draft.coords, idempotencyKey: draft.idempotencyKey, address: draft.address,
     };
     setDraftOpen(false);
     void submitPending();
@@ -194,8 +198,12 @@ function AppContent() {
           saving={draftBusy}
           saveError={draftError}
           onCancel={() => setEditingLocation(false)}
-          onConfirm={async (coords) => {
-            if (await persistDraft({ ...draft, coords })) setEditingLocation(false);
+          onConfirm={async (coords, selectedAddress) => {
+            const unchanged = coords.latitude === draft.coords?.latitude && coords.longitude === draft.coords?.longitude;
+            const nextAddress = selectedAddress ?? (unchanged ? draft.address : undefined);
+            if (await persistDraft({ ...draft, coords, address: nextAddress })) {
+              setEditingLocation(false);
+            }
           }}
         />
       ) : (
@@ -203,6 +211,7 @@ function AppContent() {
           photo={draft}
           onBack={() => setDraftOpen(false)}
           onEditLocation={draft.submissionStarted ? undefined : () => setEditingLocation(true)}
+          onEditPhoto={draft.submissionStarted ? undefined : () => setCameraOpen(true)}
           onSubmit={() => void sendDraft()}
           busy={draftBusy}
           error={draftError}

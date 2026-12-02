@@ -42,6 +42,8 @@ class ReportEntity extends PersistableEntity {
 
     private double longitude;
 
+    private String address;
+
     @Enumerated(STRING)
     private Category category;
 

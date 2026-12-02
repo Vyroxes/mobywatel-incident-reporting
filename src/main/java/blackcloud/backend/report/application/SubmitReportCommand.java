@@ -8,7 +8,8 @@ public record SubmitReportCommand(
         UserRef user,
         String idempotencyKey,
         byte[] photo,
-        GeoPoint location
+        GeoPoint location,
+        String address
 ) {
 
     NewReport toNewReport(String userIdHash, String photoId) {
@@ -17,7 +18,14 @@ public record SubmitReportCommand(
                 userIdHash,
                 idempotencyKey,
                 photoId,
-                location
+                location,
+                normalizedAddress()
         );
+    }
+    private String normalizedAddress() {
+        if (address == null || address.isBlank()) {
+            return null;
+        }
+        return address.replaceAll("[\\p{Cntrl}]+", " ").strip();
     }
 }

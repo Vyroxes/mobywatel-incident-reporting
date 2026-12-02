@@ -2,21 +2,22 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { createThemedStyles } from '../appearance';
 import { formatCoords } from '../coords';
 import { useLanguage } from '../language';
-import type { Photo } from '../report';
+import type { ReportDraft } from '../reportDraft';
 import { radius } from '../theme';
 import MapPicker from './MapPicker';
 import Screen from './Screen';
 
 type Props = {
-  photo: Photo;
+  photo: ReportDraft;
   onBack: () => void;
   onEditLocation?: () => void;
+  onEditPhoto?: () => void;
   onSubmit: () => void;
   busy: boolean;
   error: string | null;
 };
 
-export default function ReportPreview({ photo, onBack, onEditLocation, onSubmit, busy, error }: Props) {
+export default function ReportPreview({ photo, onBack, onEditLocation, onEditPhoto, onSubmit, busy, error }: Props) {
   const { styles } = useStyles();
   const { t } = useLanguage();
   const { base64, coords } = photo;
@@ -30,6 +31,11 @@ export default function ReportPreview({ photo, onBack, onEditLocation, onSubmit,
           accessibilityLabel={t('Zdjęcie zgłoszenia')}
           style={styles.photo}
         />
+        {onEditPhoto && (
+          <Pressable onPress={onEditPhoto} disabled={busy} style={styles.action} accessibilityRole="button">
+            <Text style={styles.link}>{t('Zmień zdjęcie')}</Text>
+          </Pressable>
+        )}
         <Text style={styles.title}>{t('Miejsce zdarzenia')}</Text>
         {coords ? (
           <>
@@ -37,10 +43,11 @@ export default function ReportPreview({ photo, onBack, onEditLocation, onSubmit,
               <MapPicker center={coords} pin={coords} />
             </View>
             <Text style={styles.details}>{formatCoords(coords)}</Text>
+            <Text style={styles.details}>{photo.address || t('Adres niedostępny')}</Text>
           </>
         ) : <Text style={styles.details}>{t('Wskaż miejsce, aby wysłać zgłoszenie.')}</Text>}
         {onEditLocation ? (
-          <Pressable onPress={onEditLocation} style={styles.action} accessibilityRole="button">
+          <Pressable onPress={onEditLocation} disabled={busy} style={styles.action} accessibilityRole="button">
             <Text style={styles.link}>{t(coords ? 'Zmień miejsce' : 'Wskaż miejsce')}</Text>
           </Pressable>
         ) : <Text style={styles.details}>{t('Ponowienie wysyłki użyje wcześniej potwierdzonego miejsca.')}</Text>}

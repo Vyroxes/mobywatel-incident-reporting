@@ -33,6 +33,7 @@ class DelegationController {
     private static final String PHOTO_PATH = "/photo";
     private static final String ACCEPT_PATH = "/accept";
     private static final String REJECT_PATH = "/reject";
+    private static final String CANCEL_PATH = "/cancel";
     private static final String CLOSE_PATH = "/close";
 
     private final DelegationFacade delegations;
@@ -62,6 +63,12 @@ class DelegationController {
     @PostMapping(REJECT_PATH)
     DelegationResponse reject(@PathVariable String token, @Valid @RequestBody RejectDelegationRequest request) {
         return DelegationResponse.from(delegations.reject(token, request.reason()));
+    }
+
+    @Operation(summary = "Institution cancels the entire report with a reason")
+    @PostMapping(CANCEL_PATH)
+    DelegationResponse cancel(@PathVariable String token, @Valid @RequestBody RejectDelegationRequest request) {
+        return DelegationResponse.from(delegations.cancel(token, request.reason()));
     }
 
     @Operation(summary = "Close the case with an \"after\" photo (required)")

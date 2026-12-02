@@ -46,7 +46,9 @@ class SimulatedElectronicDeliveryAdapterTest {
         adapter.send(noticeToMunicipality());
 
         // then
-        assertThat(sentMessage())
+        var message = sentMessage();
+        assertThat(message.getText()).contains("Miejsce: Suchedniów, Polska (51.080000, 20.780000)");
+        assertThat(message)
                 .extracting(SimpleMailMessage::getTo, SimpleMailMessage::getSubject)
                 .containsExactly(new String[]{SIMULATED_INBOX}, "[e-Doręczenia → " + ELECTRONIC_ADDRESS
                         + "] Zgłoszenie ZGL-20261202-ABC123: zanieczyszczenie powietrza — sprawa dla: "
@@ -82,6 +84,6 @@ class SimulatedElectronicDeliveryAdapterTest {
 
     private static Report airPollutionReport() {
         return new Report("report-id", "ZGL-20261202-ABC123", "mobywatel-backend", "user-hash", "key", "photo-id",
-                null, GeoPoint.of(51.08, 20.78), Category.AIR, Category.AIR, ReportStatus.DELEGATED, NOW, NOW);
+                null, GeoPoint.of(51.08, 20.78), "Suchedniów, Polska", Category.AIR, Category.AIR, ReportStatus.DELEGATED, NOW, NOW);
     }
 }

@@ -422,3 +422,7 @@ Zdjęcia zgłoszeń leżą w `data/photos`, a klucze makiety w `mobywatel/serwer
 | `compose up` przerywa się na `MAIL_REDIRECT_TO`                        | Zmienna jest pusta w `.env`. Ustaw dowolny adres, np. `skrzynka-testowa@localhost`.                                                                                                                                                               |
 | `could not select device driver "nvidia"` lub brak `libnvidia-ml.so.1` | Docker nie udostępnia GPU kontenerowi. Na Windows sprawdź sterownik NVIDIA, silnik WSL 2 i uruchom skrypt z rozdziału 2. Jeśli CUDA nadal jest niedostępna, stos może działać na CPU. |
 | port zajęty przy `up`                                                  | Inna usługa używa jednego z portów z listy wymagań. Zatrzymaj ją albo zmień mapowanie portów w plikach Compose.                                                                                                                                   |
+
+## Licencja
+
+Wszelkie prawa zastrzeżone. Zasady korzystania z oryginalnych materiałów projektu znajdują się w pliku [LICENSE](LICENSE).

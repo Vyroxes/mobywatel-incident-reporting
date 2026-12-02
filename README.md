@@ -193,3 +193,6 @@ docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/
 
 A regular shutdown keeps the database, logs, and downloaded models. Adding `-v` removes the declared volumes, including the PostgreSQL data, logs, and Ollama models. Report photos in `data/photos` and mock backend keys in `mobywatel/serwer-guis/dane/klucze` are stored on the host.
 
+## License
+
+All rights reserved. See [LICENSE](LICENSE) for the terms of use for the original project materials.

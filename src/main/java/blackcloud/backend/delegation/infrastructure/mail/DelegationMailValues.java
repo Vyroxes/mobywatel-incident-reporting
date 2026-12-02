@@ -43,9 +43,11 @@ class DelegationMailValues {
 
     private Map<String, String> reportValues(Report report) {
         var location = report.location();
+        var coordinates = coordinate(location.latitude()) + ", " + coordinate(location.longitude());
+        var place = report.address() == null ? coordinates : report.address() + " (" + coordinates + ")";
         return Map.of("category", template.label("category." + Objects.toString(report.category(), UNKNOWN)),
                 "number", report.number(), "submittedAt", TIME.format(report.createdAt()),
-                "latitude", coordinate(location.latitude()), "longitude", coordinate(location.longitude()),
+                "place", place,
                 "map", String.format(ROOT, MAP_LINK, location.latitude(), location.longitude()));
     }
 

@@ -202,6 +202,7 @@ function reportForm({ zdjecie, lokalizacja }) {
   form.append('photo', new Blob([Buffer.from(zdjecie, 'base64')], { type: 'image/jpeg' }), 'zgloszenie.jpg');
   form.append('latitude', String(lokalizacja.latitude));
   form.append('longitude', String(lokalizacja.longitude));
+  if (typeof lokalizacja.address === 'string') form.append('address', lokalizacja.address);
   return form;
 }
 

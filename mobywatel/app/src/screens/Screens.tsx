@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
+import '../components/LocationPicker.css';
 import { SectionHeader, ServiceGroup, useMockupNotice } from '../components/List';
 import { SECTIONS, Service } from '../services';
 import { createThemedStyles, useAppearance, THEME_LABELS, type AppearanceMode } from '../appearance';
@@ -47,13 +48,20 @@ export function ServicesScreen({ onService }: OnService) {
   const { styles } = useStyles();
   const { t } = useLanguage();
   const notInMockup = useMockupNotice();
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const sections = term ? SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((service) => t(service.title).toLowerCase().includes(term)),
+  })).filter((section) => section.items.length > 0) : SECTIONS;
   return (
     <Screen title={t("Usługi")}>
-      <SearchBox onPress={notInMockup} />
+      <SearchBox value={query} onChangeText={setQuery} />
       <Pressable onPress={notInMockup} hitSlop={8} style={styles.customize}>
         <Text style={styles.link}>{t("Dostosuj widok")}</Text>
       </Pressable>
-      {SECTIONS.map((sec) => (
+      {sections.length === 0 && <Text style={styles.noResults}>{t("Brak wyników")}</Text>}
+      {sections.map((sec) => (
         <View key={sec.title}>
           <SectionHeader title={t(sec.title)} />
           <ServiceGroup items={sec.items} onPress={onService} />
@@ -168,23 +176,26 @@ export function MoreScreen() {
   );
 }
 
-function SearchBox(props: { value?: string; onChangeText?: (t: string) => void; onPress?: () => void }) {
+function SearchBox({ value, onChangeText }: { value: string; onChangeText: (text: string) => void }) {
   const { styles, colors, scheme } = useStyles();
   const { t } = useLanguage();
+  const [focused, setFocused] = useState(false);
   return (
-    <Pressable style={styles.search} onPress={props.onPress} disabled={!props.onPress}>
+    <View style={[styles.search, focused && styles.searchFocused]}>
       <Ionicons name="search" size={17} color={colors.textMuted} />
       <TextInput
+        nativeID="service-search"
         style={styles.searchInput}
-        placeholder={t("Szukaj")}
+        accessibilityLabel={t('Szukaj')}
+        placeholder={focused ? '' : t('Szukaj')}
         placeholderTextColor={colors.textMuted}
         keyboardAppearance={scheme}
-        value={props.value}
-        onChangeText={props.onChangeText}
-        editable={!props.onPress}
-        pointerEvents={props.onPress ? 'none' : 'auto'}
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
       />
-    </Pressable>
+    </View>
   );
 }
 
@@ -205,9 +216,11 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: 14 },
   search: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: colors.search,
-    borderRadius: 10, paddingHorizontal: 8, height: 36, marginHorizontal: 4,
+    borderRadius: 10, paddingHorizontal: 8, height: 36, marginHorizontal: 4, borderWidth: 1, borderColor: 'transparent',
   },
-  searchInput: { flex: 1, color: colors.text, fontSize: 17, marginLeft: 6, paddingVertical: 0 },
+  searchFocused: { borderColor: colors.link },
+  noResults: { color: colors.textMuted, fontSize: 14, marginTop: 20, textAlign: 'center' },
+  searchInput: { flex: 1, minWidth: 0, color: colors.text, fontSize: 17, marginLeft: 6, paddingVertical: 0 },
   qrBox: {
     alignSelf: 'center', width: 220, height: 220, borderRadius: radius.lg, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', marginTop: 20,

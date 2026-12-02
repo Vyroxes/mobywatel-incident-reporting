@@ -14,12 +14,14 @@ public record ReportDetailsResponse(
         ReportStatus status,
         double latitude,
         double longitude,
+        String address,
         Instant createdAt,
         Instant updatedAt,
         boolean hasAfterPhoto,
         DecisionResponse decision,
         List<DelegationSummaryResponse> delegations,
-        ReportFindings findings
+        ReportFindings findings,
+        List<ReportDetails.StatusEvent> statusHistory
 ) {
 
     public static ReportDetailsResponse from(ReportDetails details) {
@@ -31,12 +33,14 @@ public record ReportDetailsResponse(
                 report.status(),
                 report.location().latitude(),
                 report.location().longitude(),
+                report.address(),
                 report.createdAt(),
                 report.updatedAt(),
                 report.afterPhotoId() != null,
                 details.decision().map(DecisionResponse::from).orElse(null),
                 details.delegations().stream().map(DelegationSummaryResponse::from).toList(),
-                details.findings()
+                details.findings(),
+                details.statusHistory()
         );
     }
 }

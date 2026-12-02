@@ -113,6 +113,26 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
             </>
           )}
 
+          <Text style={styles.section}>{t('Historia statusów')}</Text>
+          <View style={styles.card}>
+            {(report.statusHistory ?? [{ status: report.status, at: report.updatedAt }]).map((event, index, history) => {
+              const current = index === history.length - 1;
+              return (
+                <View key={index} style={styles.timelineRow}>
+                  <View style={styles.timelineRail}>
+                    <View style={[styles.timelineDot, current && styles.timelineCurrent]} />
+                    {!current && <View style={styles.timelineLine} />}
+                  </View>
+                  <View style={[styles.timelineEntry, !current && styles.timelineSpacing]}>
+                    <Text style={styles.institution}>{t(REPORT_STATUS[event.status].label)}</Text>
+                    <Text style={styles.meta}>{new Date(event.at).toLocaleString(language)}</Text>
+                    {current && <Text style={styles.currentLabel}>{t('Aktualny status')}</Text>}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+
           <Text style={styles.section}>{t("Gdzie przekazaliśmy sprawę")}</Text>
           {report.delegations.length === 0 ? (
             <View style={styles.card}>
@@ -132,7 +152,7 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
             findings={report.findings}
             elapsedMillis={report.decision?.elapsedMillis}
             delegated={report.delegations.length > 0}
-            rejected={report.status === 'REJECTED'}
+            rejected={report.status === 'REJECTED' || report.status === 'CANCELLED'}
           />
 
           <Text style={styles.section}>{t("Miejsce")}</Text>
@@ -142,6 +162,7 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
               <View style={styles.map}>
                 <MapPicker center={place} pin={place} />
               </View>
+              <Text style={styles.text}>{report.address || t('Adres niedostępny')}</Text>
               <Text style={styles.meta}>{formatCoords(place)}</Text>
             </View>
           )}
@@ -165,7 +186,7 @@ function DelegationRow({ delegation }: { delegation: Delegation }) {
           {t(DELEGATION_STATUS[delegation.status])}
           {delegation.sentAt && ` · ${[t('wysłano'), channel, formatDate(delegation.sentAt, language)].filter(Boolean).join(' ')}`}
         </Text>
-        {delegation.rejectionReason && <Text style={styles.meta}>{t('Odpowiedź')}: {delegation.rejectionReason}</Text>}
+        {delegation.rejectionReason && <Text style={styles.meta}>{t(delegation.status === 'CANCELLED' ? 'Powód anulowania' : 'Odpowiedź')}: {delegation.rejectionReason}</Text>}
       </View>
     </View>
   );
@@ -201,6 +222,14 @@ function FindingsCard({ findings, elapsedMillis, delegated, rejected }: Findings
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
   loading: { marginTop: 24 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, gap: 6 },
+  timelineRow: { flexDirection: 'row', gap: 12 },
+  timelineRail: { width: 14, alignItems: 'center', paddingTop: 4 },
+  timelineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.textMuted },
+  timelineCurrent: { backgroundColor: colors.link },
+  timelineLine: { flex: 1, width: 2, backgroundColor: colors.separator },
+  timelineEntry: { flex: 1, gap: 2 },
+  timelineSpacing: { paddingBottom: 14 },
+  currentLabel: { color: colors.link, fontSize: 12, fontWeight: '700' },
   delegations: { gap: 14 },
   delegation: { flexDirection: 'row', gap: 10 },
   delegationContent: { flex: 1, gap: 2 },

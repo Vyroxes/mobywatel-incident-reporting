@@ -5,7 +5,7 @@ Dlaczego Państwo: {reason}
 
 Zgłoszenie: {number} z {submittedAt}
 Rodzaj sprawy: {category}
-Miejsce: {latitude}, {longitude}
+Miejsce: {place}
 Mapa: {map}
 {context}
 

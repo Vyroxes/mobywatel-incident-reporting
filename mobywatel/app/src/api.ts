@@ -5,8 +5,8 @@ import { reporterKey } from './reporter';
 
 export type Category = 'WASTE' | 'WATER' | 'NATURE' | 'AIR' | 'ENERGY' | 'ROAD_DAMAGE' | 'FIRE';
 export type ReportStatus =
-  | 'RECEIVED' | 'PROCESSING' | 'DELEGATED' | 'ACCEPTED' | 'RESOLVED' | 'NEEDS_REVIEW' | 'EMERGENCY' | 'NOT_PUBLIC_ROAD' | 'REJECTED';
-export type DelegationStatus = 'PENDING' | 'NO_ADDRESS' | 'SEND_FAILED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CLOSED';
+  | 'RECEIVED' | 'PROCESSING' | 'DELEGATED' | 'ACCEPTED' | 'RESOLVED' | 'NEEDS_REVIEW' | 'EMERGENCY' | 'NOT_PUBLIC_ROAD' | 'REJECTED' | 'CANCELLED';
+export type DelegationStatus = 'PENDING' | 'NO_ADDRESS' | 'SEND_FAILED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CLOSED' | 'CANCELLED';
 export type DeliveryChannel = 'E_DELIVERY' | 'EMAIL';
 
 export type Delegation = {
@@ -58,6 +58,8 @@ export type ReportDetails = Omit<ReportSummary, 'mainDelegation'> & {
   decision: Decision | null;
   delegations: Delegation[];
   findings: Findings;
+  address?: string | null;
+  statusHistory?: { status: ReportStatus; at: string }[];
 };
 
 export type SubmittedReport = { id: string; number: string; status: ReportStatus; createdAt: string };
@@ -90,12 +92,13 @@ export async function submitReport(input: {
   photoBase64: string;
   coords: Coords;
   idempotencyKey: string;
+  address?: string;
 }): Promise<SubmittedReport> {
   return call('/api/zgloszenia', {
     method: 'POST',
     headers: await headers({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
-      lokalizacja: input.coords,
+      lokalizacja: { ...input.coords, address: input.address },
       zdjecie: input.photoBase64,
       idKlucz: input.idempotencyKey,
     }),

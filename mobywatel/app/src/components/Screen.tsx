@@ -2,7 +2,7 @@ import { useLanguage } from '../language';
 import { ReactNode, useState } from 'react';
 import { Animated, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 import { createThemedStyles } from '../appearance';
 import { MockupBadge } from './Mockup';
 
@@ -23,7 +23,7 @@ type Props = {
 
 /**
  * Ekran jak w mObywatelu: duży tytuł, który po przewinięciu zamienia się w mały na środku paska, a pasek dostaje tło.
- * Plakietka MAKIETA stoi w miejscu logo (ekran główny) albo po prawej (ekran z powrotem).
+ * Orzełek znajduje się w nagłówku (ekran główny) albo po prawej (ekran z powrotem).
  */
 export default function Screen({
   title, headerRight, children, onBack, backLabel, largeTitle = true, refreshing, onRefresh, scrollable = true,
@@ -45,7 +45,9 @@ export default function Screen({
         <View style={styles.left}>
           {onBack ? (
             <Pressable onPress={onBack} hitSlop={10} style={styles.back} accessibilityLabel={t("Wstecz")}>
-              <Ionicons name="chevron-back" size={24} color={colors.link} />
+              <Svg width={24} height={24} viewBox="0 0 24 24">
+                <Path d="m14 4-8 8 8 8" fill="none" stroke={colors.link} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
               {backLabel && <Text style={styles.backLabel}>{backLabel}</Text>}
             </Pressable>
           ) : (
@@ -82,7 +84,7 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   barBackground: { backgroundColor: colors.bar },
   left: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
   back: { flexDirection: 'row', alignItems: 'center', marginLeft: -8 },
-  backLabel: { color: colors.link, fontSize: 17 },
+  backLabel: { color: colors.link, fontSize: 17, lineHeight: 24, includeFontPadding: false },
   smallTitle: {
     position: 'absolute', left: 0, right: 0, paddingHorizontal: 92, lineHeight: 30,
     textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '600',

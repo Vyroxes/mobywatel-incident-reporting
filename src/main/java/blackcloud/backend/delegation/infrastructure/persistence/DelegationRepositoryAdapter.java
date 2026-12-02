@@ -38,6 +38,11 @@ class DelegationRepositoryAdapter implements DelegationRepositoryPort {
     }
 
     @Override
+    public Optional<Delegation> findLockedById(String delegationId) {
+        return repository.findLockedById(delegationId).map(DelegationRepositoryAdapter::toDelegation);
+    }
+
+    @Override
     public Map<String, List<Delegation>> findByReportIds(Collection<String> reportIds) {
         return repository.findByReportIdInOrderByCreatedAtAscIdAsc(reportIds).stream()
                 .map(DelegationRepositoryAdapter::toDelegation)

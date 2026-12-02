@@ -24,5 +24,7 @@ public interface DelegationFacade {
 
     Delegation reject(String token, String reason);
 
+    Delegation cancel(String token, String reason);
+
     Delegation close(String token, byte[] afterPhoto);
 }

@@ -4,7 +4,7 @@ import { del, get, set } from 'idb-keyval';
 import { validCoords } from './coords';
 import type { Photo } from './report';
 
-export type ReportDraft = Photo & { idempotencyKey: string; submissionStarted: boolean };
+export type ReportDraft = Photo & { idempotencyKey: string; submissionStarted: boolean; address?: string };
 
 const KEY = 'environmental-report-draft-v1';
 const draftFile = () => new File(Paths.document, KEY + '.json');
