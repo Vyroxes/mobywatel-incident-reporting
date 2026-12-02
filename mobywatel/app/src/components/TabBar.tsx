@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { createThemedStyles } from '../appearance';
 import { IconName } from '../services';
 import { useLanguage } from '../language';
 
@@ -16,6 +16,7 @@ const TABS: { key: Tab; label: string; icon: IconName; iconActive: IconName }[] 
 ];
 
 export default function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
+  const { styles, colors } = useStyles();
   const { t: translate } = useLanguage();
   const insets = useSafeAreaInsets();
   return (
@@ -34,11 +35,11 @@ export default function TabBar({ active, onChange }: { active: Tab; onChange: (t
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   bar: {
     flexDirection: 'row', backgroundColor: colors.surface, paddingTop: 8,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator,
   },
   tab: { flex: 1, alignItems: 'center' },
   label: { fontSize: 11, marginTop: 3, fontWeight: '600' },
-});
+}));

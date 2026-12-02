@@ -1,7 +1,7 @@
 import { ComponentType } from 'react';
 import { View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { useAppearance } from '../appearance';
 
 export type GlyphName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -18,15 +18,17 @@ const BOX = 30;
 const GLYPH = 28;
 
 /** Ikona złożona z warstw (znak + plakietka albo wycięcia) albo własna, skalowana do `size`; `background` = kolor pod ikoną. */
-export default function ServiceIcon({ icon, size = BOX, background = colors.surface }: { icon: IconSpec; size?: number; background?: string }) {
+export default function ServiceIcon({ icon, size = BOX, background }: { icon: IconSpec; size?: number; background?: string }) {
+  const { colors } = useAppearance();
+  const iconBackground = background ?? colors.surface;
   if (!Array.isArray(icon)) {
     const Custom = icon;
-    return <Custom size={size} background={background} />;
+    return <Custom size={size} background={iconBackground} />;
   }
   const scale = size / BOX;
   return (
     <View style={{ width: size, height: size }}>
-      {icon.map((layer, i) => <LayerView key={i} layer={layer} scale={scale} box={size} background={background} />)}
+      {icon.map((layer, i) => <LayerView key={i} layer={layer} scale={scale} box={size} background={iconBackground} />)}
     </View>
   );
 }

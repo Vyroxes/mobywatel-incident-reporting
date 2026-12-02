@@ -3,7 +3,7 @@ import { ReactNode, useState } from 'react';
 import { Animated, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { createThemedStyles } from '../appearance';
 import { MockupBadge } from './Mockup';
 
 type Props = {
@@ -28,6 +28,7 @@ type Props = {
 export default function Screen({
   title, headerRight, children, onBack, backLabel, largeTitle = true, refreshing, onRefresh, scrollable = true,
 }: Props) {
+  const { styles, colors } = useStyles();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -76,7 +77,7 @@ export default function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8, minHeight: 44 },
   barBackground: { backgroundColor: colors.bar },
   left: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
@@ -90,4 +91,4 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 12, paddingBottom: 32 },
   fixed: { flex: 1, paddingBottom: 0 },
   bigTitle: { color: colors.text, fontSize: 34, fontWeight: '800', marginTop: 4, marginBottom: 12, marginHorizontal: 4 },
-});
+}));

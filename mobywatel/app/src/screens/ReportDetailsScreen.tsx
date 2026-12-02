@@ -8,12 +8,14 @@ import StatusBadge from '../components/StatusBadge';
 import { afterPhotoSource, ApiError, Delegation, Findings, PhotoSource, reportDetails, ReportDetails } from '../api';
 import { formatCoords } from '../coords';
 import { DELEGATION_STATUS, DELIVERY_CHANNEL, formatDate, PROTECTED_AREA, REASON, REPORT_STATUS, reportTitle } from '../i18n';
-import { colors, radius } from '../theme';
+import { createThemedStyles } from '../appearance';
+import { radius } from '../theme';
 
 const REFRESH_EVERY_MS = 2_000;
 
 /** Podgląd zgłoszenia: status, instytucje, do których sprawa została przekazana, i zdjęcie „po”. */
 export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack: () => void }) {
+  const { styles, colors } = useStyles();
   const { language, t } = useLanguage();
   const [report, setReport] = useState<ReportDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,6 +152,7 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
 }
 
 function DelegationRow({ delegation }: { delegation: Delegation }) {
+  const { styles, colors } = useStyles();
   const { language, t } = useLanguage();
   const channel = delegation.channel ? t(DELIVERY_CHANNEL[delegation.channel]) : null;
   return (
@@ -172,6 +175,7 @@ type FindingsProps = { findings: Findings; elapsedMillis?: number; delegated: bo
 
 /** Krótko, co system ustalił — żeby było widać, dlaczego ta służba. Odrzucone wyjaśnia sam opis statusu, bez zdania od AI. */
 function FindingsCard({ findings, elapsedMillis, delegated, rejected }: FindingsProps) {
+  const { styles } = useStyles();
   const { t } = useLanguage();
   const lines = [
     !rejected && findings.categorySource === 'AI' && findings.aiSummary && `${t('Na zdjęciu')}: ${findings.aiSummary}`,
@@ -194,7 +198,7 @@ function FindingsCard({ findings, elapsedMillis, delegated, rejected }: Findings
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   loading: { marginTop: 24 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, gap: 6 },
   delegations: { gap: 14 },
@@ -208,5 +212,5 @@ const styles = StyleSheet.create({
   section: { color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 20, marginBottom: 8 },
   institution: { color: colors.text, fontSize: 15, fontWeight: '700' },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.surfaceHigh },
-  error: { color: '#FF8A8A', fontSize: 14, marginTop: 8 },
-});
+  error: { color: colors.error, fontSize: 14, marginTop: 8 },
+}));

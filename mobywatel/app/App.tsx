@@ -15,7 +15,7 @@ import ViolationScreen from './src/screens/ViolationScreen';
 import { newReportSubmission, Photo, prepareReport, ReportError, ReportSubmission, sendReport } from './src/report';
 import type { Coords } from './src/coords';
 import { Service, VIOLATION_ID } from './src/services';
-import { colors } from './src/theme';
+import { createThemedStyles, AppearanceProvider } from './src/appearance';
 
 /** Ekran nałożony na zakładki: „Naruszenie środowiskowe” (przycisk zgłoszenia + moje zgłoszenia) albo podgląd jednego zgłoszenia. */
 type Overlay = { kind: 'none' } | { kind: 'violation' } | { kind: 'details'; id: string };
@@ -23,10 +23,15 @@ type Overlay = { kind: 'none' } | { kind: 'violation' } | { kind: 'details'; id:
 const errorMessage = (e: unknown) => (e instanceof ReportError ? e.message : 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.');
 
 export default function App() {
-  return <LanguageProvider><AppContent /></LanguageProvider>;
+  return (
+    <LanguageProvider>
+      <AppearanceProvider><AppContent /></AppearanceProvider>
+    </LanguageProvider>
+  );
 }
 
 function AppContent() {
+  const { styles, scheme } = useStyles();
   const notInMockup = useMockupNotice();
   const [tab, setTab] = useState<Tab>('uslugi');
   const [overlay, setOverlay] = useState<Overlay>({ kind: 'none' });
@@ -102,7 +107,7 @@ function AppContent() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={styles.root}>
         <View style={styles.content}>
           {overlay.kind === 'violation' && (
@@ -151,7 +156,7 @@ function AppContent() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1 },
-});
+}));

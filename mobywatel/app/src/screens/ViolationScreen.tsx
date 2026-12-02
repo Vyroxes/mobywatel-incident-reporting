@@ -8,10 +8,10 @@ import StatusBadge from '../components/StatusBadge';
 import { ApiError, Category, myReports, ReportSummary } from '../api';
 import { formatDate, REPORT_STATUS, reportTitle } from '../i18n';
 import { IconName, VIOLATION_ICON } from '../services';
-import { colors, radius } from '../theme';
+import { createThemedStyles } from '../appearance';
+import { radius } from '../theme';
 
 const REFRESH_EVERY_MS = 2_000;
-const HERO_BACKGROUND = '#1D4630';
 
 type Props = {
   refreshKey: number;
@@ -22,6 +22,7 @@ type Props = {
 
 /** „Naruszenie środowiskowe”: jeden przycisk otwiera aparat (zdjęcie → wysyłka); niżej „Moje zgłoszenia” ze statusami. */
 export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }: Props) {
+  const { styles, colors } = useStyles();
   const { t } = useLanguage();
   const [reports, setReports] = useState<ReportSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,13 +62,13 @@ export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }
       onRefresh={refresh}
     >
       <View style={styles.hero}>
-        <ServiceIcon icon={VIOLATION_ICON} size={32} background={HERO_BACKGROUND} />
+        <ServiceIcon icon={VIOLATION_ICON} size={32} background={colors.hero} />
       </View>
       <Text style={styles.title}>{t("Zgłoś zdarzenie, które szkodzi środowisku")}</Text>
       <Text style={styles.lead}>{t("Twoje zgłoszenie przekażemy właściwej służbie.")}</Text>
 
       <Pressable onPress={onReport} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button">
-        <Ionicons name="camera" size={22} color="#fff" />
+        <Ionicons name="camera" size={22} color={colors.onPrimary} />
         <Text style={styles.buttonText}>{t("Zgłoś naruszenie")}</Text>
       </Pressable>
       <Text style={styles.hint}>{t("Zrób zdjęcie. Rodzaj naruszenia i właściwą służbę ustalimy za Ciebie.")}</Text>
@@ -101,6 +102,7 @@ const rowIcon = (report: ReportSummary): IconName =>
   report.status === 'REJECTED' ? 'close-circle-outline' : report.category ? CATEGORY_ICON[report.category] : 'hourglass';
 
 function ReportRow({ report, last, onPress }: { report: ReportSummary; last: boolean; onPress: () => void }) {
+  const { styles, colors } = useStyles();
   const { language, t } = useLanguage();
   return (
     <Pressable
@@ -124,9 +126,9 @@ function ReportRow({ report, last, onPress }: { report: ReportSummary; last: boo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   hero: {
-    width: 56, height: 56, borderRadius: 28, backgroundColor: HERO_BACKGROUND,
+    width: 56, height: 56, borderRadius: 28, backgroundColor: colors.hero,
     alignItems: 'center', justifyContent: 'center', marginTop: 8, marginLeft: 4,
   },
   title: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '700', marginTop: 20, marginHorizontal: 4 },
@@ -134,9 +136,9 @@ const styles = StyleSheet.create({
   section: { color: colors.text, fontSize: 16, fontWeight: '600', marginTop: 24, marginBottom: 12, marginHorizontal: 4 },
   button: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54,
-    backgroundColor: colors.link, borderRadius: 14, marginTop: 28, marginHorizontal: 4,
+    backgroundColor: colors.primary, borderRadius: 14, marginTop: 28, marginHorizontal: 4,
   },
-  buttonText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  buttonText: { color: colors.onPrimary, fontSize: 17, fontWeight: '700' },
   hint: { color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: 10, marginHorizontal: 4 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
@@ -146,5 +148,5 @@ const styles = StyleSheet.create({
   thumb: { width: 56, height: 56, borderRadius: 10, backgroundColor: colors.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   rowTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
   rowMeta: { color: colors.textMuted, fontSize: 12 },
-  error: { color: '#FF8A8A', fontSize: 14, marginTop: 16, marginHorizontal: 4 },
-});
+  error: { color: colors.error, fontSize: 14, marginTop: 16, marginHorizontal: 4 },
+}));

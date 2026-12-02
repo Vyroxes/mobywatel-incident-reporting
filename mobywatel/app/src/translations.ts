@@ -1,4 +1,9 @@
 export const translations: Readonly<Record<string, readonly [string, string]>> = {
+  "Wygląd": ["Appearance", "Вигляд"],
+  "Jasny": ["Light", "Світлий"],
+  "Ciemny": ["Dark", "Темний"],
+  "Systemowy": ["System default", "Як у системі"],
+  "Nie udało się zapisać ustawienia wyglądu.": ["Could not save your appearance preference.", "Не вдалося зберегти налаштування вигляду."],
   "Dokumenty": ["Documents", "Документи"],
   "Usługi": ["Services", "Послуги"],
   "Kod QR": ["QR code", "QR-код"],

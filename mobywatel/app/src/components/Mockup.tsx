@@ -1,9 +1,10 @@
 import { useLanguage } from '../language';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { createThemedStyles } from '../appearance';
 
 /** Czerwona plakietka w miejscu logo — na każdym ekranie. */
 export function MockupBadge() {
+  const { styles } = useStyles();
   const { t } = useLanguage();
   return (
     <View style={styles.badge}>
@@ -14,6 +15,7 @@ export function MockupBadge() {
 
 /** Ukośny znak wodny „MAKIETA” na całym ekranie; nie przechwytuje dotyku. */
 export function MockupWatermark() {
+  const { styles } = useStyles();
   const { t } = useLanguage();
   return (
     <View pointerEvents="none" style={styles.watermark}>
@@ -24,7 +26,7 @@ export function MockupWatermark() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   badge: { backgroundColor: colors.accent, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4 },
   badgeText: { color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   watermark: {
@@ -32,7 +34,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around', alignItems: 'center',
   },
   watermarkText: {
-    fontSize: 56, fontWeight: '900', color: '#fff', opacity: 0.06,
+    fontSize: 56, fontWeight: '900', color: colors.text, opacity: 0.06,
     letterSpacing: 6, transform: [{ rotate: '-30deg' }],
   },
-});
+}));

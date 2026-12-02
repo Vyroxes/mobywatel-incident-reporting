@@ -2,14 +2,27 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ReportStatus } from '../api';
 import { REPORT_STATUS } from '../i18n';
 import { useLanguage } from '../language';
+import { useAppearance } from '../appearance';
+
+const lightStatusColors: Record<string, string> = {
+  '#8C9BB0': '#4C596B',
+  '#F2B23E': '#785000',
+  '#6FB6FF': '#1454A4',
+  '#2FA463': '#1D7447',
+  '#FF8A3D': '#8A3900',
+  '#E3243B': '#9E202F',
+};
 
 export default function StatusBadge({ status }: { status: ReportStatus }) {
   const { t } = useLanguage();
+  const { colors, scheme } = useAppearance();
   const info = REPORT_STATUS[status];
+  const darkColor = status === 'EMERGENCY' ? colors.error : info.color;
+  const color = scheme === 'dark' ? darkColor : lightStatusColors[info.color] ?? colors.text;
   return (
-    <View style={[styles.badge, { backgroundColor: `${info.color}2E`, borderColor: info.color }]}>
-      <View style={[styles.dot, { backgroundColor: info.color }]} />
-      <Text style={[styles.text, { color: info.color }]}>{t(info.label)}</Text>
+    <View style={[styles.badge, { backgroundColor: `${color}1A`, borderColor: color }]}>
+      <View style={[styles.dot, { backgroundColor: color }]} />
+      <Text style={[styles.text, { color }]}>{t(info.label)}</Text>
     </View>
   );
 }

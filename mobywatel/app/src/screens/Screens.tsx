@@ -5,11 +5,13 @@ import { Ionicons } from '@expo/vector-icons';
 import Screen from '../components/Screen';
 import { SectionHeader, ServiceGroup, useMockupNotice } from '../components/List';
 import { SECTIONS, Service } from '../services';
-import { colors, radius } from '../theme';
+import { createThemedStyles, useAppearance, THEME_LABELS, type AppearanceMode } from '../appearance';
+import { radius } from '../theme';
 
 type OnService = { onService: (s: Service) => void };
 
 function HeaderIcons() {
+  const { colors } = useAppearance();
   const notInMockup = useMockupNotice();
   return (
     <>
@@ -23,6 +25,7 @@ function HeaderIcons() {
 }
 
 export function DocumentsScreen() {
+  const { styles, colors } = useStyles();
   const { t } = useLanguage();
   const notInMockup = useMockupNotice();
   return (
@@ -41,6 +44,7 @@ export function DocumentsScreen() {
 }
 
 export function ServicesScreen({ onService }: OnService) {
+  const { styles } = useStyles();
   const { t } = useLanguage();
   const notInMockup = useMockupNotice();
   return (
@@ -60,6 +64,7 @@ export function ServicesScreen({ onService }: OnService) {
 }
 
 export function SearchScreen({ onService }: OnService) {
+  const { styles } = useStyles();
   const { t } = useLanguage();
   const [q, setQ] = useState('');
   const all = SECTIONS.flatMap((s) => s.items);
@@ -80,6 +85,7 @@ export function SearchScreen({ onService }: OnService) {
 }
 
 export function QrScreen() {
+  const { styles, colors } = useStyles();
   const { t } = useLanguage();
   return (
     <Screen title={t("Kod QR")}>
@@ -92,24 +98,25 @@ export function QrScreen() {
 }
 
 export function MoreScreen() {
+  const { styles, colors, mode, selectMode } = useStyles();
   const { language, selectLanguage, t } = useLanguage();
   const notInMockup = useMockupNotice();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const items: Service[] = [
     { id: 'pomoc', title: 'Pomoc', icon: [{ name: 'help-circle-outline', color: colors.link }] },
     { id: 'o-aplikacji', title: 'O aplikacji (makieta)', icon: [{ name: 'information-outline', color: colors.link }] },
   ];
 
-  async function changeLanguage(next: Language) {
-    if (saving || language === next) return;
+  async function savePreference(save: () => Promise<void>, errorMessage: string) {
+    if (saving) return;
     setSaving(true);
-    setSaveFailed(false);
+    setSaveError(null);
     try {
-      await selectLanguage(next);
+      await save();
     } catch {
-      setSaveFailed(true);
+      setSaveError(errorMessage);
     } finally {
       setSaving(false);
     }
@@ -124,20 +131,37 @@ export function MoreScreen() {
           <Text style={styles.settingLabel}>{t('Ustawienia')}</Text>
           <Ionicons name={settingsOpen ? 'chevron-up' : 'chevron-down'} size={17} color={colors.chevron} />
         </Pressable>
-        {settingsOpen && (
-          <View style={styles.languageOptions} accessibilityRole="radiogroup" accessibilityLabel={t('Język aplikacji')}>
+        {settingsOpen && <>
+          <View style={styles.preferenceOptions} accessibilityRole="radiogroup" accessibilityLabel={t('Język aplikacji')}>
             <Text style={styles.muted}>{t('Język aplikacji')}</Text>
             {(Object.keys(LANGUAGES) as Language[]).map((option) => (
-              <Pressable key={option} style={styles.settingRow} onPress={() => void changeLanguage(option)}
+              <Pressable key={option} style={styles.settingRow}
+                onPress={() => {
+                  if (option !== language) void savePreference(() => selectLanguage(option), 'Nie udało się zapisać ustawienia języka.');
+                }}
                 disabled={saving} accessibilityRole="radio" accessibilityLanguage={option}
                 accessibilityState={{ checked: option === language, disabled: saving }}>
                 <Text style={styles.settingLabel}>{LANGUAGES[option]}</Text>
                 {option === language && <Ionicons name="checkmark" size={20} color={colors.link} />}
               </Pressable>
             ))}
-            {saveFailed && <Text accessibilityRole="alert" style={styles.muted}>{t('Nie udało się zapisać ustawienia języka.')}</Text>}
           </View>
-        )}
+          <View style={styles.preferenceOptions} accessibilityRole="radiogroup" accessibilityLabel={t('Wygląd')}>
+            <Text style={styles.muted}>{t('Wygląd')}</Text>
+            {(Object.keys(THEME_LABELS) as AppearanceMode[]).map((option) => (
+              <Pressable key={option} style={styles.settingRow}
+                onPress={() => {
+                  if (option !== mode) void savePreference(() => selectMode(option), 'Nie udało się zapisać ustawienia wyglądu.');
+                }}
+                disabled={saving} accessibilityRole="radio"
+                accessibilityState={{ checked: option === mode, disabled: saving }}>
+                <Text style={styles.settingLabel}>{t(THEME_LABELS[option])}</Text>
+                {option === mode && <Ionicons name="checkmark" size={20} color={colors.link} />}
+              </Pressable>
+            ))}
+          </View>
+          {saveError && <Text accessibilityRole="alert" style={styles.preferenceError}>{t(saveError)}</Text>}
+        </>}
       </View>
       <ServiceGroup items={items} onPress={notInMockup} />
     </Screen>
@@ -145,6 +169,7 @@ export function MoreScreen() {
 }
 
 function SearchBox(props: { value?: string; onChangeText?: (t: string) => void; onPress?: () => void }) {
+  const { styles, colors, scheme } = useStyles();
   const { t } = useLanguage();
   return (
     <Pressable style={styles.search} onPress={props.onPress} disabled={!props.onPress}>
@@ -153,6 +178,7 @@ function SearchBox(props: { value?: string; onChangeText?: (t: string) => void; 
         style={styles.searchInput}
         placeholder={t("Szukaj")}
         placeholderTextColor={colors.textMuted}
+        keyboardAppearance={scheme}
         value={props.value}
         onChangeText={props.onChangeText}
         editable={!props.onPress}
@@ -162,11 +188,12 @@ function SearchBox(props: { value?: string; onChangeText?: (t: string) => void; 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   settings: { backgroundColor: colors.surface, borderRadius: radius.lg, marginBottom: 12, paddingHorizontal: 16 },
   settingRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12 },
   settingLabel: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '600' },
-  languageOptions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator, paddingVertical: 10 },
+  preferenceOptions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator, paddingVertical: 10 },
+  preferenceError: { color: colors.error, fontSize: 14, marginBottom: 10 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16, marginBottom: 10 },
   link: { color: colors.link, fontSize: 14, fontWeight: '600' },
   customize: { alignSelf: 'flex-end', marginTop: 12, marginRight: 4 },
@@ -185,4 +212,4 @@ const styles = StyleSheet.create({
     alignSelf: 'center', width: 220, height: 220, borderRadius: radius.lg, backgroundColor: colors.surface,
     alignItems: 'center', justifyContent: 'center', marginTop: 20,
   },
-});
+}));

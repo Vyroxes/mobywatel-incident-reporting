@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Coords } from '../coords';
-import { colors } from '../theme';
 import type { MapPickerProps } from './MapPicker.types';
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -16,7 +15,7 @@ const PIN = L.divIcon({
   iconAnchor: [16, 42],
   html: `<svg width="32" height="42" viewBox="0 0 32 42" xmlns="http://www.w3.org/2000/svg">
     <path d="M16 41C16 41 30 25.5 30 15.5C30 7.5 23.7 1 16 1C8.3 1 2 7.5 2 15.5C2 25.5 16 41 16 41Z"
-      fill="${colors.accent}" stroke="#fff" stroke-width="2"/>
+      fill="#B61D35" stroke="#fff" stroke-width="2"/>
     <circle cx="16" cy="15.5" r="5.5" fill="#fff"/>
   </svg>`,
 });

@@ -7,7 +7,8 @@ import Screen from './Screen';
 import MapPicker from './MapPicker';
 import { Coords, formatCoords, parseCoords } from '../coords';
 import { searchAddress } from '../geocode';
-import { colors, radius } from '../theme';
+import { createThemedStyles } from '../appearance';
+import { radius } from '../theme';
 
 type Props = {
   onCancel: () => void;
@@ -22,6 +23,7 @@ const KIELCE: Coords = { latitude: 50.8703, longitude: 20.6275 };
  * pinezką na mapie, współrzędnymi albo adresem; wysyłka dopiero po wskazaniu miejsca.
  */
 export default function LocationPicker({ onCancel, onConfirm }: Props) {
+  const { styles, colors, scheme } = useStyles();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const [center, setCenter] = useState<Coords>(KIELCE);
@@ -73,6 +75,7 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
             placeholder={t("Adres albo współrzędne, np. 53.4285, 14.5528")}
             placeholderTextColor={colors.textMuted}
             returnKeyType="search"
+            keyboardAppearance={scheme}
             autoCorrect={false}
             style={styles.input}
             accessibilityLabel={t("Adres albo współrzędne")}
@@ -99,7 +102,7 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
           accessibilityRole="button"
           accessibilityState={{ disabled: !pin }}
         >
-          <Ionicons name="send" size={18} color="#fff" />
+          <Ionicons name="send" size={18} color={colors.onPrimary} />
           <Text style={styles.buttonText}>{t("Wyślij zgłoszenie")}</Text>
         </Pressable>
       </Screen>
@@ -107,7 +110,7 @@ export default function LocationPicker({ onCancel, onConfirm }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((colors) => StyleSheet.create({
   root: { backgroundColor: colors.background },
   lead: { color: colors.textSecondary, fontSize: 15, lineHeight: 20, marginHorizontal: 4, marginTop: 4 },
   search: {
@@ -116,14 +119,14 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
   searchButton: { color: colors.link, fontSize: 15, fontWeight: '600' },
-  message: { color: '#FF8A8A', fontSize: 13, marginTop: 8, marginHorizontal: 4 },
+  message: { color: colors.error, fontSize: 13, marginTop: 8, marginHorizontal: 4 },
   map: { flex: 1, minHeight: 220, marginTop: 12, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface },
   coords: { color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: 8 },
   button: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54,
-    backgroundColor: colors.link, borderRadius: 14, marginTop: 10,
+    backgroundColor: colors.primary, borderRadius: 14, marginTop: 10,
   },
-  buttonText: { color: '#fff', fontSize: 17, fontWeight: '700' },
+  buttonText: { color: colors.onPrimary, fontSize: 17, fontWeight: '700' },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.75 },
-});
+}));
