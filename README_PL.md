@@ -1,4 +1,4 @@
-🇬🇧 [English version](README.md)
+**🇬🇧 [English version](README.md)**
 
 # Zgłaszanie incydentów w mObywatelu
 
