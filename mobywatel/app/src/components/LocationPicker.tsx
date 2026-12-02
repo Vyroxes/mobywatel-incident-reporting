@@ -12,6 +12,8 @@ import { radius } from '../theme';
 
 type Props = {
   initialCoords: Coords | null;
+  saving: boolean;
+  saveError: string | null;
   onCancel: () => void;
   onConfirm: (coords: Coords) => void;
 };
@@ -19,7 +21,7 @@ type Props = {
 /** Środek mapy na start, nie pinezka. */
 const KIELCE: Coords = { latitude: 50.8703, longitude: 20.6275 };
 
-export default function LocationPicker({ initialCoords, onCancel, onConfirm }: Props) {
+export default function LocationPicker({ initialCoords, saving, saveError, onCancel, onConfirm }: Props) {
   const { styles, colors, scheme } = useStyles();
   const { t } = useLanguage();
   const insets = useSafeAreaInsets();
@@ -86,6 +88,7 @@ export default function LocationPicker({ initialCoords, onCancel, onConfirm }: P
           )}
         </View>
         {message && <Text style={styles.message}>{t(message)}</Text>}
+        {saveError && <Text accessibilityRole="alert" style={styles.message}>{t(saveError)}</Text>}
 
         <View style={styles.map}>
           <MapPicker center={center} pin={pin} onPick={pick} />
@@ -94,10 +97,10 @@ export default function LocationPicker({ initialCoords, onCancel, onConfirm }: P
 
         <Pressable
           onPress={() => pin && onConfirm(pin)}
-          disabled={!pin}
-          style={({ pressed }) => [styles.button, !pin && styles.disabled, pressed && styles.pressed, { marginBottom: insets.bottom + 12 }]}
+          disabled={!pin || saving}
+          style={({ pressed }) => [styles.button, (!pin || saving) && styles.disabled, pressed && styles.pressed, { marginBottom: insets.bottom + 12 }]}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !pin }}
+          accessibilityState={{ disabled: !pin || saving }}
         >
           <Ionicons name="checkmark" size={18} color={colors.onPrimary} />
           <Text style={styles.buttonText}>{t('Potwierdź miejsce')}</Text>

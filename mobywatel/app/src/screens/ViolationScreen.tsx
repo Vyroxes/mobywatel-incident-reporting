@@ -17,11 +17,15 @@ type Props = {
   refreshKey: number;
   onBack: () => void;
   onReport: () => void;
+  hasDraft: boolean;
+  draftBusy: boolean;
+  draftError: string | null;
+  onDiscardDraft: () => void;
   onOpen: (id: string) => void;
 };
 
 /** „Naruszenie środowiskowe”: jeden przycisk otwiera aparat (zdjęcie → wysyłka); niżej „Moje zgłoszenia” ze statusami. */
-export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }: Props) {
+export default function ViolationScreen({ refreshKey, onBack, onReport, hasDraft, draftBusy, draftError, onDiscardDraft, onOpen }: Props) {
   const { styles, colors } = useStyles();
   const { t } = useLanguage();
   const [reports, setReports] = useState<ReportSummary[] | null>(null);
@@ -67,11 +71,19 @@ export default function ViolationScreen({ refreshKey, onBack, onReport, onOpen }
       <Text style={styles.title}>{t("Zgłoś zdarzenie, które szkodzi środowisku")}</Text>
       <Text style={styles.lead}>{t("Twoje zgłoszenie przekażemy właściwej służbie.")}</Text>
 
-      <Pressable onPress={onReport} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button">
+      <Pressable onPress={onReport} disabled={draftBusy}
+        style={({ pressed }) => [styles.button, (pressed || draftBusy) && styles.pressed]}
+        accessibilityRole="button" accessibilityState={{ disabled: draftBusy }}>
         <Ionicons name="camera" size={22} color={colors.onPrimary} />
-        <Text style={styles.buttonText}>{t("Zgłoś naruszenie")}</Text>
+        <Text style={styles.buttonText}>{t(hasDraft ? 'Kontynuuj zgłoszenie' : 'Zgłoś naruszenie')}</Text>
       </Pressable>
-      <Text style={styles.hint}>{t("Zrób zdjęcie. Rodzaj naruszenia i właściwą służbę ustalimy za Ciebie.")}</Text>
+      {hasDraft ? (
+        <Pressable onPress={onDiscardDraft} disabled={draftBusy} style={styles.discard}
+          accessibilityRole="button" accessibilityState={{ disabled: draftBusy }}>
+          <Text style={styles.error}>{t('Usuń szkic')}</Text>
+        </Pressable>
+      ) : <Text style={styles.hint}>{t("Zrób zdjęcie. Rodzaj naruszenia i właściwą służbę ustalimy za Ciebie.")}</Text>}
+      {draftError && <Text accessibilityRole="alert" style={styles.error}>{t(draftError)}</Text>}
 
       {reports && reports.length > 0 && (
         <>
@@ -140,6 +152,7 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   },
   buttonText: { color: colors.onPrimary, fontSize: 17, fontWeight: '700' },
   hint: { color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: 10, marginHorizontal: 4 },
+  discard: { alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 8 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   rowBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },

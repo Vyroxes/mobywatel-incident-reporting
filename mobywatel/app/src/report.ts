@@ -3,6 +3,7 @@ import { Camera } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { ApiError, submitReport } from './api';
 import type { Coords } from './coords';
+import type { ReportDraft } from './reportDraft';
 
 export class ReportError extends Error {}
 
@@ -11,8 +12,8 @@ export type Photo = { base64: string; coords: Coords | null };
 
 export type ReportSubmission = Parameters<typeof submitReport>[0];
 
-export function newReportSubmission(photoBase64: string, coords: Coords): ReportSubmission {
-  return { photoBase64, coords, idempotencyKey: Crypto.randomUUID() };
+export function newReportDraft(photo: Photo): ReportDraft {
+  return { ...photo, idempotencyKey: Crypto.randomUUID(), submissionStarted: false };
 }
 
 /** Pyta o zgodę na aparat. O lokalizację nie pyta: miejsce zdarzenia pochodzi ze zdjęcia albo od użytkownika. */

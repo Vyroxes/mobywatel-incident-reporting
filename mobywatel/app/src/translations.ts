@@ -1,4 +1,10 @@
 export const translations: Readonly<Record<string, readonly [string, string]>> = {
+  "Kontynuuj zgłoszenie": ["Continue report", "Продовжити повідомлення"],
+  "Usuń szkic": ["Delete draft", "Видалити чернетку"],
+  "Ponowienie wysyłki użyje wcześniej potwierdzonego miejsca.": ["Retrying will use the previously confirmed location.", "Для повторного надсилання буде використано раніше підтверджене місце."],
+  "Nie udało się odczytać szkicu.": ["Could not load the draft.", "Не вдалося завантажити чернетку."],
+  "Nie udało się zapisać szkicu.": ["Could not save the draft.", "Не вдалося зберегти чернетку."],
+  "Nie udało się usunąć szkicu.": ["Could not delete the draft.", "Не вдалося видалити чернетку."],
   "Wygląd": ["Appearance", "Вигляд"],
   "Jasny": ["Light", "Світлий"],
   "Ciemny": ["Dark", "Темний"],

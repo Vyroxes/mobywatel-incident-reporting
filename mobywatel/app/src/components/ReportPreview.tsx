@@ -10,11 +10,13 @@ import Screen from './Screen';
 type Props = {
   photo: Photo;
   onBack: () => void;
-  onEditLocation: () => void;
+  onEditLocation?: () => void;
   onSubmit: () => void;
+  busy: boolean;
+  error: string | null;
 };
 
-export default function ReportPreview({ photo, onBack, onEditLocation, onSubmit }: Props) {
+export default function ReportPreview({ photo, onBack, onEditLocation, onSubmit, busy, error }: Props) {
   const { styles } = useStyles();
   const { t } = useLanguage();
   const { base64, coords } = photo;
@@ -37,15 +39,18 @@ export default function ReportPreview({ photo, onBack, onEditLocation, onSubmit 
             <Text style={styles.details}>{formatCoords(coords)}</Text>
           </>
         ) : <Text style={styles.details}>{t('Wskaż miejsce, aby wysłać zgłoszenie.')}</Text>}
-        <Pressable onPress={onEditLocation} style={styles.action} accessibilityRole="button">
-          <Text style={styles.link}>{t(coords ? 'Zmień miejsce' : 'Wskaż miejsce')}</Text>
-        </Pressable>
+        {onEditLocation ? (
+          <Pressable onPress={onEditLocation} style={styles.action} accessibilityRole="button">
+            <Text style={styles.link}>{t(coords ? 'Zmień miejsce' : 'Wskaż miejsce')}</Text>
+          </Pressable>
+        ) : <Text style={styles.details}>{t('Ponowienie wysyłki użyje wcześniej potwierdzonego miejsca.')}</Text>}
+        {error && <Text accessibilityRole="alert" style={styles.error}>{t(error)}</Text>}
         <Pressable
           onPress={onSubmit}
-          disabled={!coords}
-          style={[styles.action, styles.submit, !coords && styles.disabled]}
+          disabled={!coords || busy}
+          style={[styles.action, styles.submit, (!coords || busy) && styles.disabled]}
           accessibilityRole="button"
-          accessibilityState={{ disabled: !coords }}
+          accessibilityState={{ disabled: !coords || busy }}
         >
           <Text style={styles.submitLabel}>{t('Wyślij zgłoszenie')}</Text>
         </Pressable>
@@ -60,6 +65,7 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   title: { color: colors.text, fontSize: 18, fontWeight: '700', marginVertical: 12 },
   map: { height: 200, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceHigh },
   details: { color: colors.textMuted, fontSize: 14, marginTop: 8 },
+  error: { color: colors.error, fontSize: 14, marginTop: 8 },
   action: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 8, borderRadius: radius.md },
   link: { color: colors.link, fontSize: 16, fontWeight: '600' },
   submit: { backgroundColor: colors.primary },
