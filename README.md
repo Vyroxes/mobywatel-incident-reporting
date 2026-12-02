@@ -1,3 +1,5 @@
+🇵🇱 [Polish version](README_PL.md)
+
 # Incident Reporting for mObywatel
 
 **3rd place at Hack4Green Świętokrzyskie, Kielce · 2 December 2026**
