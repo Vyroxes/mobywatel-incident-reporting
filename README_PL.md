@@ -2,7 +2,7 @@
 
 # Zgłaszanie incydentów w mObywatelu
 
-**3. miejsce na Hack4Green Świętokrzyskie w Kielcach · 02.12.2026**
+🏆 **3. miejsce na Hack4Green Świętokrzyskie w Kielcach · 02.12.2026** · Drużyna **NullPointerException**
 
 Obywatel robi zdjęcie w aplikacji mObywatel (makieta). System sam ustala, czego dotyczy zgłoszenie i która instytucja ma
 się nim zająć, a potem przekazuje jej sprawę: przez e-Doręczenia (symulowane) albo e-mailem. Instytucja odpowiada przez

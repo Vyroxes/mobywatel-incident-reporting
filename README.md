@@ -2,7 +2,7 @@
 
 # Incident Reporting for mObywatel
 
-**3rd place at Hack4Green Świętokrzyskie, Kielce · 2 December 2026**
+🏆 **3rd place at Hack4Green Świętokrzyskie, Kielce · 2 December 2026** · Team **NullPointerException**
 
 This prototype lets residents report environmental incidents and road damage from a mock mObywatel app. A resident submits a photo and location. The backend uses local AI to classify the incident, checks public registers to identify the responsible authority, and routes the report. The authority can accept the case, return it for reassignment, or close it with an after photo. The resident tracks the outcome in the app.
 
