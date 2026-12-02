@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: sh mvnw -B verify
+      - name: Upload JUnit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-junit-reports
+          path: target/surefire-reports/TEST-*.xml
+          if-no-files-found: ignore
+
+  mobywatel:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobywatel/app
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobywatel/app/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit

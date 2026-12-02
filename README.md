@@ -2,6 +2,8 @@
 
 # Incident Reporting for mObywatel
 
+[![CI status on main](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml)
+
 🏆 **3rd place at Hack4Green Świętokrzyskie, Kielce · 2 December 2026** · Team **NullPointerException**
 
 This prototype lets residents report environmental incidents and road damage from a mock mObywatel app. A resident submits a photo and location. The backend uses local AI to classify the incident, checks public registers to identify the responsible authority, and routes the report. The authority can accept the case, return it for reassignment, or close it with an after photo. The resident tracks the outcome in the app.
@@ -158,6 +160,8 @@ echo 'status=RESOLVED'
 ```
 
 ## Development checks
+
+GitHub Actions runs the backend tests and TypeScript checks on pushes to main and on pull requests.
 
 ```sh
 ./mvnw verify

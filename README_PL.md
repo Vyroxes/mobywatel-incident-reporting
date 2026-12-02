@@ -2,6 +2,8 @@
 
 # Zgłaszanie incydentów w mObywatelu
 
+[![Status CI dla main](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml)
+
 🏆 **3. miejsce na Hack4Green Świętokrzyskie w Kielcach · 02.12.2026** · Drużyna **NullPointerException**
 
 Obywatel robi zdjęcie w aplikacji mObywatel (makieta). System sam ustala, czego dotyczy zgłoszenie i która instytucja ma
@@ -386,6 +388,8 @@ Otwórz http://localhost:8098/e2e.html. Po lewej jest telefon z aplikacją, po p
 Demo działa w przeglądarce na komputerze z Dockerem. Port makiety jest przypięty do localhost.
 
 ## 6. Testy automatyczne (jak w CI)
+
+GitHub Actions uruchamia testy backendu i sprawdza TypeScript przy pushu na main i przy pull requestach.
 
 ```bash
 ./mvnw verify            # Windows: mvnw.cmd verify; wymaga JDK 25
