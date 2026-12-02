@@ -6,6 +6,13 @@
 
 This prototype lets residents report environmental incidents and road damage from a mock mObywatel app. A resident submits a photo and location. The backend uses local AI to classify the incident, checks public registers to identify the responsible authority, and routes the report. The authority can accept the case, return it for reassignment, or close it with an after photo. The resident tracks the outcome in the app.
 
+## Authors
+
+- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski))
+- Michał Rusek ([Vyroxes](https://github.com/Vyroxes))
+- Kacper Kwiatek ([vitalyi11](https://github.com/vitalyi11))
+- Aleksandra Tworek ([abelxoo](https://github.com/abelxoo))
+
 ## How it works
 
 The Expo web app sends reports through the mock mObywatel backend. The mock obtains an OAuth token from Keycloak using `private_key_jwt` and DPoP, then calls the Spring Boot reports API. PostgreSQL stores the report and its status. Ollama runs Qwen2.5-VL to describe the photo and Bielik to classify it. The reports API uses parcel, forest, protected-area, and road data to select the authority. Mailpit captures email and simulated e-delivery messages with signed case links.

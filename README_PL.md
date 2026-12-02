@@ -19,6 +19,13 @@ aplikacja (makieta Expo w przeglądarce)
   → strona sprawy dla instytucji: /delegation.html?token=…
 ```
 
+## Autorzy
+
+- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski))
+- Michał Rusek ([Vyroxes](https://github.com/Vyroxes))
+- Kacper Kwiatek ([vitalyi11](https://github.com/vitalyi11))
+- Aleksandra Tworek ([abelxoo](https://github.com/abelxoo))
+
 ## Skrót dla agenta
 
 Uruchamiasz projekt po świeżym `git clone`? Wykonaj kroki po kolei. Szczegóły są w rozdziałach niżej.
