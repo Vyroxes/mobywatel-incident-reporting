@@ -1,8 +1,8 @@
+[![CI status on main](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml)
+
 🇵🇱 [Polish version](README_PL.md)
 
 # Incident Reporting for mObywatel
-
-[![CI status on main](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml)
 
 🏆 **3rd place at Hack4Green Świętokrzyskie, Kielce · 2 December 2026** · Team **NullPointerException**
 

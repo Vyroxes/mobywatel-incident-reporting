@@ -1,8 +1,8 @@
+[![Status CI dla main](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml)
+
 **🇬🇧 [English version](README.md)**
 
 # Zgłaszanie incydentów w mObywatelu
-
-[![Status CI dla main](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vyroxes/mobywatel-incident-reporting/actions/workflows/ci.yml)
 
 🏆 **3. miejsce na Hack4Green Świętokrzyskie w Kielcach · 02.12.2026** · Drużyna **NullPointerException**
 
