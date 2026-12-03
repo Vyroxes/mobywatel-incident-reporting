@@ -8,13 +8,6 @@
 
 This prototype lets residents report environmental incidents and road damage from a mock mObywatel app. A resident submits a photo and location. The backend uses local AI to classify the incident, checks public registers to identify the responsible authority, and routes the report. The authority can accept the case, return it for reassignment, or close it with an after photo. The resident tracks the outcome in the app.
 
-## Authors
-
-- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski))
-- Michał Rusek ([Vyroxes](https://github.com/Vyroxes))
-- Kacper Kwiatek ([vitalyi11](https://github.com/vitalyi11))
-- Aleksandra Tworek ([abelxoo](https://github.com/abelxoo))
-
 ## How it works
 
 The Expo web app sends reports through the mock mObywatel backend. The mock obtains an OAuth token from Keycloak using `private_key_jwt` and DPoP, then calls the Spring Boot reports API. PostgreSQL stores the report and its status. Ollama runs Qwen2.5-VL to describe the photo and Bielik to classify it. The reports API uses parcel, forest, protected-area, and road data to select the authority. Mailpit captures email and simulated e-delivery messages with signed case links.
@@ -53,12 +46,94 @@ All demo services run on one computer. Published ports are bound to `127.0.0.1`.
 
 The dashboard uses port `8097` for the inbox and the authority's case page in the same panel. The Expo web container serves its files through the dashboard.
 
+### Generate the local environment file
+
+Run one of the following from the repository root on a fresh checkout. These commands create or replace `.env`. For an existing installation, edit the existing file to preserve its credentials and signing secret.
+
+```powershell
+$secret = { [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N") }
+$lines = (Get-Content .env.example) `
+  -replace '^DB_USERNAME=$', 'DB_USERNAME=reports' `
+  -replace '^DB_PASSWORD=$', "DB_PASSWORD=$(& $secret)" `
+  -replace '^KEYCLOAK_ADMIN_USERNAME=$', 'KEYCLOAK_ADMIN_USERNAME=admin' `
+  -replace '^KEYCLOAK_ADMIN_PASSWORD=$', "KEYCLOAK_ADMIN_PASSWORD=$(& $secret)" `
+  -replace '^USER_ID_PEPPER=$', "USER_ID_PEPPER=$(& $secret)" `
+  -replace '^DELEGATION_LINK_SECRET=$', "DELEGATION_LINK_SECRET=$(& $secret)"
+# Write UTF-8 without a BOM, including on Windows PowerShell 5.1.
+[IO.File]::WriteAllLines("$PWD\.env", $lines)
+```
+
+**Bash**
+
+```bash
+secret() { openssl rand -hex 32; }
+sed -e "s|^DB_USERNAME=$|DB_USERNAME=reports|" \
+    -e "s|^DB_PASSWORD=$|DB_PASSWORD=$(secret)|" \
+    -e "s|^KEYCLOAK_ADMIN_USERNAME=$|KEYCLOAK_ADMIN_USERNAME=admin|" \
+    -e "s|^KEYCLOAK_ADMIN_PASSWORD=$|KEYCLOAK_ADMIN_PASSWORD=$(secret)|" \
+    -e "s|^USER_ID_PEPPER=$|USER_ID_PEPPER=$(secret)|" \
+    -e "s|^DELEGATION_LINK_SECRET=$|DELEGATION_LINK_SECRET=$(secret)|" \
+    .env.example > .env
+```
+
+`DELEGATION_LINK_TTL` defaults to `7d`. Each signed authority link expires seven days after its delegation is created unless you change this setting. An existing PostgreSQL volume keeps the account created at initialization. Update that account in PostgreSQL if you change its credentials.
+
+### Ollama on Windows and NVIDIA
+
+On Windows, you can start Ollama and download both models with `.\scripts\start-ollama.ps1`. It tries CUDA first, can attempt a WSL repair, and falls back to CPU when CUDA remains unavailable. Pass `-SkipWslRepair` to skip WSL changes or `-SkipModelPull` to skip model downloads. Use an NVIDIA driver with Docker Desktop's WSL 2 engine for CUDA. Use the same CPU or GPU Compose configuration when starting the rest of the stack. On CPU, set `AI_TIMEOUT=300s`. Docker Model Runner is unnecessary because the stack runs its own Ollama container.
+
+On Linux, GPU mode requires the NVIDIA Container Toolkit. Use the CPU overlay on macOS and on machines without a GPU available to Docker. If port `11435` is already occupied by another Ollama instance, free it before starting the stack. Use `docker info --format '{{.MemTotal}}'` to check the RAM available inside Docker. A longer timeout cannot compensate for insufficient memory.
+
+### Verify startup and rebuild the backend
+
+You can poll both endpoints with PowerShell or Bash:
+
+```powershell
+foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration") {
+  $deadline = (Get-Date).AddMinutes(5)
+  do {
+    $ok = try { Invoke-RestMethod $url -TimeoutSec 5 | Out-Null; $true } catch { $false }
+    if (!$ok) {
+      if ((Get-Date) -ge $deadline) { throw "$url is unavailable. Check the app and keycloak logs." }
+      Start-Sleep -Seconds 5
+    }
+  } until ($ok)
+}
+```
+
+```bash
+for url in http://localhost:8090/actuator/health http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration; do
+  deadline=$((SECONDS + 300))
+  until curl -sf --max-time 5 -o /dev/null "$url"; do
+    if (( SECONDS >= deadline )); then
+      echo "$url is unavailable. Check the app and keycloak logs." >&2
+      exit 1
+    fi
+    sleep 5
+  done
+done
+```
+
+To rebuild just the backend, use the same Compose files as at startup:
+
+```sh
+docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml build app
+docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml up -d --no-deps app
+```
+
+If you change backend values in `.env`, recreate `app` using the command in Troubleshooting. Recreate `keycloak` as well if you change its container configuration.
+
+
 ## Try a report in the browser
 
 1. In the phone mockup, open **Services → Environmental incident → Report an incident**. If the interface is in Polish, use **Usługi → Naruszenie środowiskowe → Zgłoś naruszenie**.
 2. Select a photo of a visible incident. If the photo has no GPS data, search for an address or enter coordinates, select the location, and confirm it. Review the photo and location, then submit.
 3. Wait for the case message in Mailpit. CPU inference may take longer than GPU inference. Open the case link and select **Przyjmuję** (Accept). Then select **Zamknij ze zdjęciem „po”** (Close with an after photo), upload an image, and confirm with **Zamknij sprawę** (Close case).
 4. Open **My reports** in the phone mockup and check that the case is resolved.
+
+The resident can replace the photo before submission while keeping the selected location. Coordinates are always recorded. Choosing a location through address search also records the returned address, which appears in the preview, report details, authority page, and message. A map pin or photo GPS alone supplies coordinates.
+
+The authority can choose **To nie nasze** (Not ours) to send the case to the fallback recipient, or **Anuluj** (Cancel), enter a reason, and select **Wyślij odpowiedź** (Send response) to cancel the whole report. In **My reports**, the resident sees the current status, the timestamped status timeline, and the cancellation reason when applicable.
 
 ## End-to-end API test
 
@@ -69,7 +144,7 @@ A successful classification and routing run reaches `DELEGATED` with a category 
 **PowerShell**
 
 ```powershell
-$photo = "C:\path\to\incident.jpg"   # photo showing a visible incident
+$photo = "C:\path\to\incident.jpg"       # photo showing a visible incident
 $afterPhoto = $photo                     # after photo for closing the case
 $lat = 50.8703; $lon = 20.6275           # central Kielce
 $mobywatel = "http://localhost:3000"; $mailpit = "http://localhost:8025"; $api = "http://localhost:8090"
@@ -116,7 +191,7 @@ $final | Select-Object status, hasAfterPhoto
 **Bash**
 
 ```bash
-PHOTO=/path/to/incident.jpg   # photo showing a visible incident
+PHOTO=/path/to/incident.jpg      # photo showing a visible incident
 AFTER_PHOTO=$PHOTO               # after photo for closing the case
 LAT=50.8703; LON=20.6275         # central Kielce
 MOBYWATEL=http://localhost:3000; MAILPIT=http://localhost:8025; API=http://localhost:8090
@@ -182,6 +257,9 @@ On Windows, run `.\mvnw.cmd verify` for the backend. The backend integration tes
 | Report submission returns 502 | Wait for the startup checks, then inspect `app`, `mobywatel`, and `keycloak` logs. |
 | Report submission returns 429 | The mock and the reports API apply submission limits. Check `REPORTS_PER_USER_LIMIT` and `REPORTS_PER_USER_WINDOW` for the API limit. |
 | Compose stops on `MAIL_REDIRECT_TO` | Set a local test address such as `skrzynka-testowa@localhost`. |
+| Missing or short `USER_ID_PEPPER` | Set a random secret of at least 32 characters and recreate `app`. |
+| PostgreSQL rejects updated credentials | Update the account in the existing PostgreSQL database before restarting the app. |
+| A host port is already in use | Check the port list and stop the process using the port. |
 | Docker reports a missing NVIDIA driver | Include the CPU overlay or configure GPU support for Docker. |
 
 ```sh
@@ -200,3 +278,10 @@ A regular shutdown keeps the database, logs, and downloaded models. Adding `-v` 
 ## License
 
 All rights reserved. See [LICENSE](LICENSE) for the terms of use for the original project materials.
+
+## Authors
+
+- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski))
+- Michał Rusek ([Vyroxes](https://github.com/Vyroxes))
+- Kacper Kwiatek ([vitalyi11](https://github.com/vitalyi11))
+- Aleksandra Tworek ([abelxoo](https://github.com/abelxoo))

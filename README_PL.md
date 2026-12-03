@@ -12,7 +12,7 @@ podpisany link. Może przyjąć sprawę, odesłać ją albo zamknąć zdjęciem 
 
 ```
 aplikacja (makieta Expo w przeglądarce)
-  → makieta backendu mObywatela :3000   token OAuth z Keycloaka :8181 (private_key_jwt + DPoP)
+  → makieta backendu mObywatela :3000    token OAuth z Keycloaka :8181 (private_key_jwt + DPoP)
   → API zgłoszeń, Spring Boot :8090
       → lokalne LLM w Ollamie :11435     qwen2.5vl:3b opisuje zdjęcie, Bielik 4.5B wybiera kategorię
       → rejestry publiczne               działki (ULDK), lasy (BDL), ochrona przyrody (GDOŚ), drogi (OSM Overpass)
@@ -20,13 +20,6 @@ aplikacja (makieta Expo w przeglądarce)
   → e-Doręczenia / e-mail → Mailpit :8025 (łapie każdą wiadomość, nic nie wychodzi na zewnątrz)
   → strona sprawy dla instytucji: /delegation.html?token=…
 ```
-
-## Autorzy
-
-- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski))
-- Michał Rusek ([Vyroxes](https://github.com/Vyroxes))
-- Kacper Kwiatek ([vitalyi11](https://github.com/vitalyi11))
-- Aleksandra Tworek ([abelxoo](https://github.com/abelxoo))
 
 ## Skrót dla agenta
 
@@ -76,8 +69,8 @@ Port `8097` to okienko poczty na stronie e2e (Mailpit i strona sprawy pod jednym
 
 ## 1. Plik `.env`
 
-Wszystkie usługi czytają konfigurację z pliku `.env` w katalogu głównym repozytorium. Git go ignoruje. Utwórz go
-z `.env.example` i ustaw hasła oraz sekrety:
+Konfiguracja stosu korzysta z pliku `.env` w katalogu głównym repozytorium. Git go ignoruje. Utwórz go
+z `.env.example` i ustaw hasła oraz sekrety. Poniższe polecenia tworzą lub nadpisują `.env`. W istniejącej instalacji edytuj plik, aby zachować dane logowania i sekret linków.
 
 PowerShell:
 
@@ -94,7 +87,7 @@ $lines = (Get-Content .env.example) `
 [IO.File]::WriteAllLines("$PWD\.env", $lines)
 ```
 
-bash:
+Bash:
 
 ```bash
 secret() { openssl rand -hex 32; }
@@ -116,7 +109,7 @@ sed -e "s|^DB_USERNAME=$|DB_USERNAME=reports|" \
 | `AI_TIMEOUT`                                       | Łączny czas na odpowiedź obu modeli. Domyślne `60s` wystarcza z kartą graficzną. Na CPU ustaw `300s`.                                                     |
 | `MAIL_REDIRECT_TO`                                 | Zostaw niepuste. Każda wiadomość trafia wtedy na ten adres w Mailpicie, a nie do prawdziwej instytucji. Gdy jest puste, Compose odmówi startu.             |
 
-Pozostałe wartości z `.env.example` są gotowe do testu lokalnego.
+Pozostałe wartości z `.env.example` są gotowe do testu lokalnego. `DELEGATION_LINK_TTL` ma domyślną wartość `7d`. Każdy podpisany link wygasa po siedmiu dniach od utworzenia przekazania, chyba że zmienisz to ustawienie.
 
 ## 2. Lokalne modele językowe (Ollama)
 
@@ -128,7 +121,7 @@ Backend używa dwóch modeli:
 
 ### Windows (PowerShell)
 
-W katalogu repozytorium uruchom:
+Projekt korzysta z własnego kontenera Ollamy. W katalogu repozytorium uruchom skrypt:
 
 ```powershell
 .\scripts\start-ollama.ps1
@@ -176,7 +169,7 @@ foreach ($model in "qwen2.5vl:3b", "hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-G
 (Invoke-RestMethod http://localhost:11435/api/tags).models.name   # oba modele muszą być na liście
 ```
 
-bash:
+Bash:
 
 ```bash
 for model in qwen2.5vl:3b hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF:Q8_0; do
@@ -259,7 +252,7 @@ wycięte drzewo albo dziurę w drodze. W repozytorium nie ma zdjęć testowych. 
 PowerShell (Windows PowerShell 5.1 i PowerShell 7):
 
 ```powershell
-$photo = "C:\sciezka\do\zdjecia.jpg"   # zdjęcie z widocznym problemem
+$photo = "C:\sciezka\do\zdjecia.jpg"     # zdjęcie z widocznym problemem
 $afterPhoto = $photo                     # zdjęcie „po” do zamknięcia sprawy, może być to samo
 $lat = 50.8703; $lon = 20.6275           # centrum Kielc
 $mobywatel = "http://localhost:3000"; $mailpit = "http://localhost:8025"; $api = "http://localhost:8090"
@@ -309,9 +302,9 @@ samego wyświetlania. Kody statusów i kategorii są zawsze poprawne.
 bash (Linux, macOS, Git Bash):
 
 ```bash
-PHOTO=/sciezka/do/zdjecia.jpg   # zdjęcie z widocznym problemem
-AFTER_PHOTO=$PHOTO               # zdjęcie „po” do zamknięcia sprawy, może być to samo
-LAT=50.8703; LON=20.6275         # centrum Kielc
+PHOTO=/sciezka/do/zdjecia.jpg     # zdjęcie z widocznym problemem
+AFTER_PHOTO=$PHOTO                # zdjęcie „po” do zamknięcia sprawy, może być to samo
+LAT=50.8703; LON=20.6275          # centrum Kielc
 MOBYWATEL=http://localhost:3000; MAILPIT=http://localhost:8025; API=http://localhost:8090
 field() { grep -o "\"$1\":\"[^\"]*\"" | head -1 | cut -d'"' -f4; }
 
@@ -387,6 +380,10 @@ Otwórz http://localhost:8098/e2e.html. Po lewej jest telefon z aplikacją, po p
 
 Demo działa w przeglądarce na komputerze z Dockerem. Port makiety jest przypięty do localhost.
 
+Przed wysłaniem wybierz **Zmień zdjęcie**, aby zastąpić zdjęcie z zachowaniem wybranego miejsca. Współrzędne są zapisywane zawsze. Wybór miejsca przez wyszukiwarkę adresów zapisuje również zwrócony adres, widoczny w podglądzie, szczegółach, na stronie służby i w wiadomości. Pinezka na mapie lub GPS ze zdjęcia dostarczają współrzędne.
+
+Służba może wybrać **Anuluj**, wpisać powód i kliknąć **Wyślij odpowiedź**, aby anulować całe zgłoszenie. Mieszkaniec widzi w **Moich zgłoszeniach** aktualny status, oś czasu z datami i godzinami zmian oraz powód anulowania.
+
 ## 6. Testy automatyczne (jak w CI)
 
 GitHub Actions uruchamia testy backendu i sprawdza TypeScript przy pushu na main i przy pull requestach.
@@ -430,3 +427,10 @@ Zdjęcia zgłoszeń leżą w `data/photos`, a klucze makiety w `mobywatel/serwer
 ## Licencja
 
 Wszelkie prawa zastrzeżone. Zasady korzystania z oryginalnych materiałów projektu znajdują się w pliku [LICENSE](LICENSE).
+
+## Autorzy
+
+- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski))
+- Michał Rusek ([Vyroxes](https://github.com/Vyroxes))
+- Kacper Kwiatek ([vitalyi11](https://github.com/vitalyi11))
+- Aleksandra Tworek ([abelxoo](https://github.com/abelxoo))
