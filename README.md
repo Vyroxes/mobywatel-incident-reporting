@@ -10,29 +10,28 @@ This prototype lets residents report environmental incidents and road damage fro
 
 ## How it works
 
-The Expo web app sends reports through the mock mObywatel backend. The mock obtains an OAuth token from Keycloak using `private_key_jwt` and DPoP, then calls the Spring Boot reports API. PostgreSQL stores the report and its status. Ollama runs Qwen2.5-VL to describe the photo and Bielik to classify it. The reports API uses parcel, forest, protected-area, and road data to select the authority. Mailpit captures email and simulated e-delivery messages with signed case links.
+The Expo web app sends reports through the mock mObywatel backend. The mock obtains an OAuth token from Keycloak using `private_key_jwt` and DPoP, then calls the Spring Boot reports API. PostgreSQL stores the report and its status. Ollama runs Qwen 3.5 locally to classify the photo and generate a Polish summary. The backend selects 4B or 9B based on GPU memory. The reports API uses parcel, forest, protected-area, and road data to select the authority. Mailpit captures email and simulated e-delivery messages with signed case links.
 
 All demo services run on one computer. Published ports are bound to `127.0.0.1`. Initial image, dependency, and model downloads need internet access. Live register lookups, address search, and maps also use external services.
 
 ## Requirements
 
 - Docker Desktop in Linux container mode, or Docker Engine with Docker Compose v2.
-- About 15 GB of free disk space, including roughly 8.3 GB for the AI models, and around 16 GB of RAM for Docker.
+- About 15 GB of free disk space, including roughly 3.3 GB for the AI model, and around 16 GB of RAM for Docker.
 - Free host ports `1025`, `3000`, `5433`, `8025`, `8090`, `8097`, `8098`, `8181`, and `11435`.
 - JDK 25 and Node.js 24 if running the development checks outside Docker.
 
 ## Configure and start
 
 1. From the repository root, copy `.env.example` to `.env`. Set `DB_USERNAME`, `DB_PASSWORD`, `KEYCLOAK_ADMIN_USERNAME`, and `KEYCLOAK_ADMIN_PASSWORD`. Generate separate random values of at least 32 characters for `USER_ID_PEPPER` and `DELEGATION_LINK_SECRET`. Keep `MAIL_REDIRECT_TO` populated. For CPU inference, set `AI_TIMEOUT=300s`.
-2. Build the stack and pull both models. The commands below use the CPU configuration. For an NVIDIA GPU configured for Docker, omit `-f compose.ai.cpu.yaml` consistently.
+2. Build the stack and pull the model. The commands below use the CPU configuration. For an NVIDIA GPU configured for Docker, omit `-f compose.ai.cpu.yaml` consistently.
 
    ```sh
    docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml up -d --build
-   docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml exec -T ollama ollama pull qwen2.5vl:3b
-   docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml exec -T ollama ollama pull hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF:Q8_0
+   docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml exec -T ollama ollama pull qwen3.5:4b-q4_K_M
    ```
 
-3. Wait for the [API health endpoint](http://localhost:8090/actuator/health) to report `UP` and for [Keycloak discovery](http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration) to return its configuration. Check that [Ollama's model list](http://localhost:11435/api/tags) includes both models. Open the [demo dashboard](http://localhost:8098/e2e.html).
+3. Wait for the [API health endpoint](http://localhost:8090/actuator/health) to report `UP` and for [Keycloak discovery](http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration) to return its configuration. Check that [Ollama's model list](http://localhost:11435/api/tags) includes the model. Open the [demo dashboard](http://localhost:8098/e2e.html).
 
 | Service | Local address |
 | --- | --- |
@@ -80,9 +79,31 @@ sed -e "s|^DB_USERNAME=$|DB_USERNAME=reports|" \
 
 ### Ollama on Windows and NVIDIA
 
-On Windows, you can start Ollama and download both models with `.\scripts\start-ollama.ps1`. It tries CUDA first, can attempt a WSL repair, and falls back to CPU when CUDA remains unavailable. Pass `-SkipWslRepair` to skip WSL changes or `-SkipModelPull` to skip model downloads. Use an NVIDIA driver with Docker Desktop's WSL 2 engine for CUDA. Use the same CPU or GPU Compose configuration when starting the rest of the stack. On CPU, set `AI_TIMEOUT=300s`. Docker Model Runner is unnecessary because the stack runs its own Ollama container.
+On Windows, you can start Ollama and download the model with `.\scripts\start-ollama.ps1`. It tries CUDA first, can attempt a WSL repair, and falls back to CPU when CUDA remains unavailable. Pass `-SkipWslRepair` to skip WSL changes or `-SkipModelPull` to skip model downloads. Use an NVIDIA driver with Docker Desktop's WSL 2 engine for CUDA. Use the same CPU or GPU Compose configuration when starting the rest of the stack. On CPU, set `AI_TIMEOUT=300s`. Docker Model Runner is unnecessary because the stack runs its own Ollama container.
 
 On Linux, GPU mode requires the NVIDIA Container Toolkit. Use the CPU overlay on macOS and on machines without a GPU available to Docker. If port `11435` is already occupied by another Ollama instance, free it before starting the stack. Use `docker info --format '{{.MemTotal}}'` to check the RAM available inside Docker. A longer timeout cannot compensate for insufficient memory.
+
+The GPU stack prefers `qwen3.5:9b-q4_K_M` when at least 8 GiB of VRAM was free when Ollama started and the model fits entirely on the GPU. Pull it with the same Compose command as the 4B model, replacing the tag. The Windows script pulls it automatically when eligible. The 4B model is used on smaller GPUs, on CPU, and when 9B is unavailable.
+
+Uncertain results, invalid responses and possible false alarms go to manual review. The report stays in `NEEDS_REVIEW` and a known region’s demo fallback recipient receives it for triage. A first-pass result of `NONE` with confidence of at least 0.95 triggers a second check. Automatic rejection requires that check to confirm the photo is clearly unrelated with a `NONE` score of at least 0.99. The second check treats outdoor or potentially relevant scenes as uncertain.
+
+### AMD on Windows with Ollama on the host
+
+Install and run Ollama directly on Windows. Use ROCm on Radeon cards listed in the [Ollama hardware support guide](https://docs.ollama.com/gpu). For experimental Vulkan, quit Ollama first and set `$env:OLLAMA_VULKAN = '1'` in the same PowerShell window that starts the server. Keep that window open.
+
+```powershell
+$env:OLLAMA_NO_CLOUD = '1'
+ollama serve
+```
+
+Open another terminal at the repository root. Pull the model there, using the same developer account that runs Ollama. The default is 4B. To use 9B, pull `qwen3.5:9b-q4_K_M` instead and add `OLLAMA_MODEL=qwen3.5:9b-q4_K_M` to the project's `.env`.
+
+```powershell
+ollama pull qwen3.5:4b-q4_K_M
+docker compose -f compose.yaml -f e2e/compose.yaml -f compose.ai.host.yaml up -d --build
+```
+
+The backend connects to `http://host.docker.internal:11434`. Use the host overlay in place of both container Ollama overlays. If changing an existing demo to host mode, stop its Ollama container first. After submitting a photo, run `ollama ps` on Windows and check for `100% GPU` in the `PROCESSOR` column. Model selection is manual in this mode. If Docker cannot connect, check Windows firewall rules and Ollama's listening address. Keep the Ollama API reachable only from the local machine and Docker, since it has no local authentication.
 
 ### Verify startup and rebuild the backend
 
@@ -133,13 +154,19 @@ If you change backend values in `.env`, recreate `app` using the command in Trou
 
 The resident can replace the photo before submission while keeping the selected location. Coordinates are always recorded. Choosing a location through address search also records the returned address, which appears in the preview, report details, authority page, and message. A map pin or photo GPS alone supplies coordinates.
 
-The authority can choose **To nie nasze** (Not ours) to send the case to the fallback recipient, or **Anuluj** (Cancel), enter a reason, and select **Wyślij odpowiedź** (Send response) to cancel the whole report. In **My reports**, the resident sees the current status, the timestamped status timeline, and the cancellation reason when applicable.
+The authority can choose **To nie nasze** (Not ours) to send the case to the regional fallback recipient, or **Anuluj** (Cancel), enter a reason, and select **Wyślij odpowiedź** (Send response) to cancel the whole report. In **My reports**, the resident sees the current status, the timestamped status timeline, and the cancellation reason when applicable.
+
+Fallback routing uses the incident’s two-digit voivodeship TERYT code. The local demo defines 16 test recipients in `config/institutions.yaml` and redirects their messages to Mailpit. The report stays in `NEEDS_REVIEW` when the region is unknown, the fallback recipient is missing or unavailable, or the recipient returns the case.
+
+For an open case, the authority can select **Zmień kategorię** (Change category), preview the responsible authority and submit a reason. If the recipient changes, the system forwards the case. **My reports** supports sorting by date, category, status or authority, and selecting multiple categories, statuses or authorities as filters.
+
+Both photo upload endpoints accept JPEG and PNG. By default, the backend accepts up to 20 MB per uploaded file, 12,000 pixels per side and 50 megapixels. The resident app converts the selected image to JPEG before upload, so the server checks the uploaded version. The authority can take an after photo with the camera or select a file.
 
 ## End-to-end API test
 
 Use a JPEG or PNG showing a visible problem, such as dumped waste or a pothole. Set the test coordinates to the incident location when checking the routing decision. The sample coordinates below point to central Kielce. Use the same image as the after photo if you only want to test the workflow.
 
-A successful classification and routing run reaches `DELEGATED` with a category and a decision other than `FALLBACK_NO_CATEGORY`. It produces a message in Mailpit. After accepting and closing the case, the report reaches `RESOLVED` with `hasAfterPhoto=true`.
+A successful classification and routing run reaches `DELEGATED` with a category and a decision other than `CLASSIFICATION_UNCERTAIN`. It produces a message in Mailpit. After accepting and closing the case, the report reaches `RESOLVED` with `hasAfterPhoto=true`.
 
 **PowerShell**
 
@@ -251,9 +278,9 @@ On Windows, run `.\mvnw.cmd verify` for the backend. The backend integration tes
 
 | Symptom | What to check |
 | --- | --- |
-| Empty category or `FALLBACK_NO_CATEGORY` | Check that both models appear at `localhost:11435/api/tags`. Inspect the `app` logs for an Ollama error or timeout. On CPU, set `AI_TIMEOUT=300s` and recreate `app`. |
-| `REJECTED` with `NO_PROBLEM_VISIBLE` | Use a photo that clearly shows an incident. |
-| `FALLBACK_REGISTRY_UNAVAILABLE` | Check connectivity to the public registers. The case uses the fallback authority if the required lookup fails. |
+| Empty category or `CLASSIFICATION_UNCERTAIN` | Check that the model appears at `localhost:11435/api/tags`. Inspect the `app` logs for an Ollama error or timeout. On CPU, set `AI_TIMEOUT=300s` and recreate `app`. |
+| `REJECTED` with `NO_PROBLEM_VISIBLE` | Both checks found the image clearly unrelated to an incident. |
+| `FALLBACK_REGISTRY_UNAVAILABLE` | Check connectivity to the public registers. The case uses its regional fallback when the region is known. Without a region it stays in manual review. |
 | Report submission returns 502 | Wait for the startup checks, then inspect `app`, `mobywatel`, and `keycloak` logs. |
 | Report submission returns 429 | The mock and the reports API apply submission limits. Check `REPORTS_PER_USER_LIMIT` and `REPORTS_PER_USER_WINDOW` for the API limit. |
 | Compose stops on `MAIL_REDIRECT_TO` | Set a local test address such as `skrzynka-testowa@localhost`. |

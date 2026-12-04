@@ -1,8 +1,8 @@
-import { useLanguage } from '../language';
-import { ReactNode, useState } from 'react';
-import { Animated, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Animated, Platform, Pressable, RefreshControl, StyleSheet, View, type NativeScrollEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { useLanguage } from '../language';
 import { createThemedStyles } from '../appearance';
 import { MockupBadge } from './Mockup';
 
@@ -11,86 +11,91 @@ type Props = {
   headerRight?: ReactNode;
   children: ReactNode;
   onBack?: () => void;
-  /** Tekst obok strzałki wstecz, jak w iOS („< Usługi”). */
-  backLabel?: string;
-  /** `false`: tytuł tylko w pasku (od razu widoczny), bez dużego tytułu nad treścią. */
   largeTitle?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
-  /** `false`: treść bez przewijania (np. mapa, której gesty nie mogą walczyć z przewijaniem ekranu). */
   scrollable?: boolean;
+  headerHidden?: boolean;
+  floatingAction?: (compact: boolean) => ReactNode;
 };
 
-/**
- * Ekran jak w mObywatelu: duży tytuł, który po przewinięciu zamienia się w mały na środku paska, a pasek dostaje tło.
- * Orzełek znajduje się w nagłówku (ekran główny) albo po prawej (ekran z powrotem).
- */
+export function BackArrow({ color }: { color: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24">
+      <Path d="M20 12H5m0 0 7-7m-7 7 7 7" fill="none" stroke={color} strokeWidth={2.2}
+        strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export default function Screen({
-  title, headerRight, children, onBack, backLabel, largeTitle = true, refreshing, onRefresh, scrollable = true,
+  title, headerRight, children, onBack, largeTitle = true, refreshing, onRefresh, scrollable = true, headerHidden = false, floatingAction,
 }: Props) {
   const { styles, colors } = useStyles();
   const { t } = useLanguage();
-  const insets = useSafeAreaInsets();
+  const { top } = useSafeAreaInsets();
   const [scrollY] = useState(() => new Animated.Value(0));
-  const smallTitleOpacity = largeTitle ? scrollY.interpolate({ inputRange: [30, 60], outputRange: [0, 1], extrapolate: 'clamp' }) : 1;
-  const barOpacity = scrollY.interpolate({ inputRange: [0, 20], outputRange: [0, 1], extrapolate: 'clamp' });
+  const [compact, setCompact] = useState(false);
+  const [scrollHeight, setScrollHeight] = useState(0);
+  const titleOpacity = scrollY.interpolate({ inputRange: [10, 52], outputRange: [0, 1], extrapolate: 'clamp' });
+  const titleOffset = scrollY.interpolate({ inputRange: [10, 52], outputRange: [10, 0], extrapolate: 'clamp' });
+  const bigOpacity = scrollY.interpolate({ inputRange: [0, 50], outputRange: [1, 0], extrapolate: 'clamp' });
+  const collapses = !headerHidden && largeTitle && !onBack && scrollable;
 
   return (
-    <View style={{ flex: 1 }}>
-      <View style={[styles.bar, { paddingTop: insets.top + 6 }]}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.barBackground, { opacity: barOpacity }]} />
-        <Animated.Text style={[styles.smallTitle, { top: insets.top + 6, opacity: smallTitleOpacity }]} numberOfLines={1}>
+    <View style={styles.root}>
+      {!headerHidden && <View style={[styles.bar, { paddingTop: Platform.OS === 'web' ? 0 : top }]}>
+        {onBack ? (
+          <Pressable onPress={onBack} style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+            accessibilityRole="button" accessibilityLabel={t('Wstecz')}>
+            <BackArrow color={colors.text} />
+          </Pressable>
+        ) : <MockupBadge />}
+        <Animated.Text
+          accessibilityRole={collapses ? undefined : 'header'}
+          accessibilityElementsHidden={collapses}
+          importantForAccessibility={collapses ? 'no' : 'auto'}
+          numberOfLines={1}
+          style={[styles.smallTitle, collapses && { opacity: titleOpacity, transform: [{ translateY: titleOffset }] }]}>
           {title}
         </Animated.Text>
-        <View style={styles.left}>
-          {onBack ? (
-            <Pressable onPress={onBack} hitSlop={10} style={styles.back} accessibilityLabel={t("Wstecz")}>
-              <Svg width={24} height={24} viewBox="0 0 24 24">
-                <Path d="m14 4-8 8 8 8" fill="none" stroke={colors.link} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-              </Svg>
-              {backLabel && <Text style={styles.backLabel}>{backLabel}</Text>}
-            </Pressable>
-          ) : (
-            <MockupBadge />
-          )}
-        </View>
-        <View style={styles.right}>
-          {headerRight}
-          {onBack && <MockupBadge />}
-        </View>
-      </View>
+        {headerRight && <View style={styles.right}>{headerRight}</View>}
+      </View>}
       {scrollable ? (
         <Animated.ScrollView
-          contentContainerStyle={styles.content}
-          onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+          onLayout={floatingAction ? (event) => setScrollHeight(event.nativeEvent.layout.height) : undefined}
+          contentContainerStyle={[styles.content, headerHidden && styles.insetResults,
+            floatingAction && [styles.withAction, { minHeight: scrollHeight + 56 }]]}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+            useNativeDriver: Platform.OS !== 'web',
+            listener: floatingAction ? (event) => setCompact((event.nativeEvent as NativeScrollEvent).contentOffset.y > 44) : undefined,
+          })}
           scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           refreshControl={
             onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.text} /> : undefined
-          }
-        >
-          {largeTitle && <Text style={styles.bigTitle}>{title}</Text>}
+          }>
+          {collapses && <Animated.Text accessibilityRole="header" style={[styles.bigTitle, { opacity: bigOpacity }]}>{title}</Animated.Text>}
           {children}
         </Animated.ScrollView>
-      ) : (
-        <View style={[styles.content, styles.fixed]}>{children}</View>
-      )}
+      ) : <View style={[styles.content, styles.fixed]}>{children}</View>}
+      {floatingAction && <View pointerEvents="box-none" style={styles.floating}>{floatingAction(compact)}</View>}
     </View>
   );
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 8, minHeight: 44 },
-  barBackground: { backgroundColor: colors.bar },
-  left: { flexDirection: 'row', alignItems: 'center', minHeight: 30 },
-  back: { flexDirection: 'row', alignItems: 'center', marginLeft: -8 },
-  backLabel: { color: colors.link, fontSize: 17, lineHeight: 24, includeFontPadding: false },
-  smallTitle: {
-    position: 'absolute', left: 0, right: 0, paddingHorizontal: 92, lineHeight: 30,
-    textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '600',
-  },
-  right: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 14 },
-  content: { paddingHorizontal: 12, paddingBottom: 32 },
+  root: { flex: 1, backgroundColor: colors.background },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, minHeight: 52, gap: 12, backgroundColor: colors.background },
+  back: { width: 44, minHeight: 44, marginLeft: -8, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  pressed: { backgroundColor: colors.surfaceHigh },
+  smallTitle: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '700', includeFontPadding: false },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 3, marginRight: -11 },
+  content: { paddingHorizontal: 16, paddingBottom: 26 },
+  insetResults: { paddingTop: 12 },
   fixed: { flex: 1, paddingBottom: 0 },
-  bigTitle: { color: colors.text, fontSize: 34, fontWeight: '800', marginTop: 4, marginBottom: 12, marginHorizontal: 4 },
+  bigTitle: { color: colors.text, fontSize: 30, lineHeight: 36, fontWeight: '800', marginTop: 1, marginBottom: 16 },
+  withAction: { paddingBottom: 76 },
+  floating: { position: 'absolute', right: 16, bottom: 12 },
 }));

@@ -32,21 +32,62 @@
     border-radius:16px; border:1px solid var(--edge); }
   .photos figcaption { margin-top:8px; color:var(--muted); font-size:14px; }
   .actions { display:flex; flex-wrap:wrap; gap:12px; }
+  #correctionForm { margin-top:14px; }
+  #correctionForm label { display:table; margin-bottom:6px; }
+  #correctionCategory { appearance:none; display:block; width:min(340px,100%); background-color:var(--bg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23eee' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position:right 15px center; background-repeat:no-repeat; background-size:14px;
+    color:var(--text); font:inherit; border:1px solid var(--edge); border-radius:12px; padding:10px 40px 10px 12px; }
+  #message:empty { display:none; }
   button { font:600 16px Montserrat, system-ui, sans-serif; border:1.5px solid transparent; border-radius:99px; padding:14px 26px; cursor:pointer; }
   button:disabled { opacity:.4; cursor:not-allowed; }
   .accept { background:var(--green); color:var(--bg); }
   .accept:hover:not(:disabled) { background:var(--green-light); }
   .reject { background:transparent; color:var(--red); border-color:var(--red); }
   .close { background:transparent; color:var(--green-light); border-color:var(--green); }
+  button.reject, button.close { transition:background-color .25s ease; }
+  button.reject:hover:not(:disabled) { background-color:rgba(240,82,95,.16); }
+  button.close:hover:not(:disabled) { background-color:rgba(0,200,89,.16); }
+  #map { transition:color .25s ease; }
+  #map:hover { color:#b0ffc2; }
+  @media (prefers-reduced-motion: reduce) {
+    button.reject, button.close, #map { transition:none; }
+  }
   textarea, input[type=file] { width:100%; margin:12px 0; font:inherit; color:var(--text); }
   input[type=file] { padding:14px 16px; background:var(--bg); border:1.5px dashed var(--edge); border-radius:16px; color:var(--muted); font-size:15px; cursor:pointer; }
   input[type=file]::file-selector-button { margin-right:16px; padding:10px 22px; border:1.5px solid var(--green); border-radius:99px; background:transparent;
     color:var(--green-light); font:600 15px Montserrat, system-ui, sans-serif; cursor:pointer; }
   input[type=file]::file-selector-button:hover { background:rgba(0,200,89,.12); }
-  textarea { min-height:90px; padding:12px 14px; background:var(--bg); border:1px solid var(--edge); border-radius:14px; }
+  textarea { display:block; resize:vertical; min-height:90px; max-height:250px; padding:12px 14px; background:var(--bg); border:1px solid var(--edge); border-radius:14px; }
   .status { display:inline-block; padding:3px 12px; border-radius:99px; background:rgba(0,200,89,.16); color:var(--green-light); font-weight:600; font-size:14px; }
   .denied { text-align:center; padding:56px 16px; }
   .denied h2 { margin:0 0 10px; font:500 30px/1.2 Unbounded, system-ui, sans-serif; }
+  .photo-dialog { width:min(440px, 52dvh, calc(100% - 24px)); height:min(86dvh, 740px); max-height:calc(100% - 24px);
+    padding:0; border:1px solid var(--edge); border-radius:28px; overflow:hidden; background:#000; color:#fff; }
+  .photo-dialog[open] { animation:photo-dialog-in .24s ease-out both; }
+  .photo-dialog::backdrop { background:rgba(0,0,0,.7); }
+  @keyframes photo-dialog-in { from { opacity:0; transform:translateY(40px); } to { opacity:1; transform:translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .photo-dialog[open] { animation:none; } }
+  .photo-dialog-header { position:absolute; z-index:1; top:0; left:0; right:0; display:grid;
+    grid-template-columns:1fr auto 1fr; align-items:center; padding:12px 16px; }
+  .photo-dialog-header button { justify-self:start; width:44px; height:44px; padding:0; font-size:26px;
+    color:#fff; background:rgba(0,0,0,.45); border-radius:50%; }
+  .photo-mark { grid-column:2; display:grid; place-items:center; width:30px; height:28px; border-radius:7px; background:#e52243; }
+  .photo-viewfinder { position:absolute; inset:0; }
+  .photo-viewfinder video, .photo-viewfinder img { display:block; width:100%; height:100%; }
+  .photo-viewfinder video { object-fit:cover; }
+  .photo-viewfinder img { object-fit:contain; }
+  .photo-controls { position:absolute; z-index:1; inset:auto 0 0; padding:14px 16px 18px; background:rgba(0,0,0,.55); }
+  .photo-capture-actions { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; }
+  .photo-capture-actions .library { justify-self:start; display:grid; justify-items:center; gap:4px;
+    min-width:64px; min-height:44px; padding:4px; background:transparent; color:#fff; font-size:12px; }
+  .shutter { display:grid; place-items:center; width:72px; height:72px; padding:0; border:3px solid #fff; background:transparent; }
+  .shutter::before { content:""; width:56px; height:56px; border-radius:50%; background:#fff; }
+  .photo-confirm-actions { justify-content:center; gap:8px; }
+  .photo-confirm-actions button { padding:9px 14px; font-size:14px; }
+  .photo-controls .note { margin:0 0 10px; text-align:center; color:#fff; }
+  .photo-controls .note:empty { display:none; }
+  .photo-dialog button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
   .note { color:var(--muted); font-size:14px; }
   [hidden] { display:none !important; }
 </style>
@@ -82,6 +123,7 @@
       <button id="acceptButton" class="accept">Przyjmuję</button>
       <button id="rejectButton" class="reject">To nie nasze</button>
       <button id="cancelButton" class="reject">Anuluj</button>
+      <button id="categoryButton" class="close">Zmień kategorię</button>
       <button id="closeButton" class="close">Zamknij ze zdjęciem „po”</button>
     </div>
     <div id="rejectForm" hidden>
@@ -92,19 +134,53 @@
       <textarea id="cancelReason" maxlength="500" required aria-label="Powód anulowania zgłoszenia" placeholder="Podaj powód anulowania zgłoszenia…"></textarea>
       <button type="submit" class="reject">Wyślij odpowiedź</button>
     </form>
-    <div id="closeForm" hidden>
-      <input id="afterFile" type="file" accept="image/jpeg,image/png">
-      <button id="closeSend" class="close">Zamknij sprawę</button>
-    </div>
+    <form id="correctionForm" hidden>
+      <label for="correctionCategory">Nowa kategoria</label>
+      <select id="correctionCategory" required></select>
+      <textarea id="correctionReason" maxlength="500" required aria-label="Powód zmiany kategorii"
+        placeholder="Podaj powód zmiany kategorii…"></textarea>
+      <p id="correctionPreview" class="note" role="status" hidden></p>
+      <button id="checkCategory" type="submit" class="close">Sprawdź odbiorcę</button>
+      <button id="confirmCategory" type="button" class="accept" hidden>Zapisz zmianę</button>
+    </form>
+    <dialog id="photoDialog" class="photo-dialog" aria-label="Zdjęcie po interwencji">
+      <div class="photo-dialog-header">
+        <button id="dismissPhoto" type="button" aria-label="Zamknij okno">×</button>
+        <span class="photo-mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="#fff"><path d="M12 5.4 14.2 4l2.8 1.1-2.2 1.2-1 2.8 3.8-.9 3.4-3v4.4l-3.1 3.1 3.1-.9-1.6 3.2-3.7 1.2 2 2-2.2 1.3-2.2-2.1v2l1.5 2h-5.6l1.5-2v-2l-2.2 2.1-2.2-1.3 2-2L4.6 15 3 11.8l3.1.9L3 9.6V5.2l3.4 3 3.8.9V7.2Z"/></svg>
+        </span>
+      </div>
+      <input id="afterFile" type="file" accept="image/jpeg,image/png" hidden>
+      <div class="photo-viewfinder">
+        <video id="cameraPreview" autoplay muted playsinline aria-label="Podgląd aparatu" hidden></video>
+        <img id="photoPreview" alt="Podgląd zdjęcia po interwencji" hidden>
+      </div>
+      <div class="photo-controls">
+        <p id="photoMessage" class="note" role="status"></p>
+        <div id="captureActions" class="photo-capture-actions">
+          <button id="choosePhoto" type="button" class="library">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/>
+            </svg>
+            Biblioteka
+          </button>
+          <button id="takePhoto" type="button" class="shutter" aria-label="Zrób zdjęcie" disabled></button>
+        </div>
+        <div id="confirmActions" class="actions photo-confirm-actions" hidden>
+          <button id="changePhoto" type="button" class="close">Zmień zdjęcie</button>
+          <button id="closeSend" type="button" class="accept">Zamknij sprawę</button>
+        </div>
+      </div>
+    </dialog>
     <p id="message" class="note"></p>
   </section>
 </main>
 <script>
   const LABELS = {
     category: { WASTE: 'odpady', WATER: 'zanieczyszczenie wody', NATURE: 'szkoda w przyrodzie', AIR: 'zanieczyszczenie powietrza',
-      ENERGY: 'infrastruktura energetyczna', ROAD_DAMAGE: 'uszkodzenie drogi', FIRE: 'ogień', UNKNOWN: 'nieustalony' },
+      ENERGY: 'infrastruktura energetyczna', ROAD_DAMAGE: 'uszkodzenie drogi', UNKNOWN: 'nieustalony' },
     status: { PENDING: 'w wysyłce', NO_ADDRESS: 'brak adresu', SEND_FAILED: 'błąd wysyłki', SENT: 'czeka na przyjęcie',
-      ACCEPTED: 'przyjęta', REJECTED: 'odesłana jako „to nie nasze”', CLOSED: 'zamknięta', CANCELLED: 'anulowana' },
+      ACCEPTED: 'przyjęta', REJECTED: 'odesłana jako „to nie nasze”', CLOSED: 'zamknięta', CANCELLED: 'anulowana', TRANSFERRED: 'przekazana po korekcie kategorii' },
     reason: { WASTE_ON_STATE_FOREST_LAND: 'odpady leżą na gruncie w zarządzie Lasów Państwowych',
       WASTE_IN_NATIONAL_PARK: 'odpady leżą na terenie parku narodowego', WASTE_ON_OTHER_LAND: 'odpady leżą poza gruntami Lasów Państwowych, na terenie gminy',
       WATER_POLLUTION: 'zanieczyszczenie wody — właściwy gospodarz wód',
@@ -113,6 +189,7 @@
       ROAD_NATIONAL: 'uszkodzenie drogi krajowej', ROAD_VOIVODESHIP: 'uszkodzenie drogi wojewódzkiej', ROAD_COUNTY: 'uszkodzenie drogi powiatowej',
       ROAD_MUNICIPAL: 'uszkodzenie drogi gminnej', ROAD_FOREST: 'uszkodzenie drogi leśnej',
       ROAD_CITY_WITH_COUNTY_RIGHTS: 'uszkodzenie drogi w mieście na prawach powiatu, zarządza nią prezydent miasta',
+      CLASSIFICATION_UNCERTAIN: 'zdjęcie wymaga ręcznej weryfikacji i ustalenia kategorii',
       FALLBACK_NO_CATEGORY: 'system nie rozpoznał rodzaju sprawy ze zdjęcia — prosimy o ocenę i przekazanie właściwej służbie',
       FALLBACK_REGISTRY_UNAVAILABLE: 'rejestry państwowe nie odpowiedziały, nie ustalono właściwej służby — prosimy o przekazanie',
       FALLBACK_ROAD_UNKNOWN: 'nie ustalono kategorii ani zarządcy drogi — prosimy o przekazanie właściwemu zarządcy',
@@ -126,9 +203,27 @@
   const label = (group, value) => LABELS[group][value] || value;
   const time = (iso) => new Date(iso).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' });
 
+  const maxPhotoBytes = 20 * 1024 * 1024;
+  let cameraStream = null;
+  let cameraGeneration = 0;
+  let selectedPhoto = null;
+  let photoUrl = null;
+
+  function stopCamera() {
+    cameraGeneration++;
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+    $('cameraPreview').srcObject = null;
+    $('cameraPreview').hidden = true;
+    $('takePhoto').disabled = true;
+  }
+
+  window.addEventListener('pagehide', stopCamera);
+
   async function load() {
     const res = await fetch(api);
     if (!res.ok) {
+      stopCamera();
       $('denied').hidden = false;
       ['letter', 'photos', 'respond'].forEach((id) => $(id).hidden = true);
       return;
@@ -136,7 +231,11 @@
     render(await res.json());
   }
 
+  let activeCategory;
+  let previewCategory;
+
   function render(view) {
+    activeCategory = view.category;
     const d = view.delegation;
     $('institution').textContent = d.institutionName;
     $('reason').textContent = label('reason', d.reason);
@@ -156,6 +255,8 @@
     $('rejectButton').disabled = !open;
     $('closeButton').disabled = !open;
     $('cancelButton').disabled = !open;
+    $('categoryButton').disabled = !open;
+    if (!open) showForm(null);
     ['letter', 'photos', 'respond'].forEach((id) => $(id).hidden = false);
   }
 
@@ -165,18 +266,74 @@
     if (res.status === 403) return load();
     const body = await res.json().catch(() => ({}));
     $('message').textContent = res.ok ? 'Zapisano. Dziękujemy.' : (body.detail || 'Nie udało się zapisać.');
-    showForm(null);
+    if (res.ok) showForm(null);
     await load();
   }
 
   $('acceptButton').onclick = () => send('/accept');
   function showForm(active) {
-    for (const id of ['rejectForm', 'cancelForm', 'closeForm']) $(id).hidden = id !== active;
+    for (const id of ['rejectForm', 'cancelForm', 'correctionForm']) $(id).hidden = id !== active;
   }
 
   $('rejectButton').onclick = () => showForm('rejectForm');
   $('cancelButton').onclick = () => showForm('cancelForm');
-  $('closeButton').onclick = () => showForm('closeForm');
+  $('closeButton').onclick = openPhotoDialog;
+  $('categoryButton').onclick = () => {
+    const categories = ['WASTE', 'WATER', 'NATURE', 'AIR', 'ENERGY', 'ROAD_DAMAGE'];
+    $('correctionCategory').replaceChildren(new Option('Wybierz kategorię', ''),
+      ...categories.filter((category) => category !== activeCategory)
+        .map((category) => new Option(label('category', category), category)));
+    resetCategoryPreview();
+    showForm('correctionForm');
+    $('correctionCategory').focus();
+  };
+  function resetCategoryPreview() {
+    previewCategory = null;
+    $('confirmCategory').hidden = true;
+    $('correctionPreview').hidden = true;
+  }
+  $('correctionCategory').onchange = resetCategoryPreview;
+  $('correctionForm').onsubmit = async (event) => {
+    event.preventDefault();
+    resetCategoryPreview();
+    const category = $('correctionCategory').value;
+    $('checkCategory').disabled = true;
+    $('correctionPreview').textContent = 'Sprawdzam odbiorcę…';
+    $('correctionPreview').hidden = false;
+    try {
+      const response = await fetch(`${api}/category?category=${encodeURIComponent(category)}`, { cache: 'no-store' });
+      if (response.status === 403) return load();
+      const body = await response.json();
+      if ($('correctionCategory').value !== category || $('correctionForm').hidden) return;
+      if (!response.ok) {
+        $('correctionPreview').textContent = body.detail || 'Nie udało się ustalić odbiorcy.';
+        return;
+      }
+      previewCategory = body;
+      $('correctionPreview').textContent = body.transfer
+        ? `Po potwierdzeniu sprawę otrzyma: ${body.institutionName}.`
+        : 'Sprawa pozostanie w Państwa instytucji.';
+      $('confirmCategory').textContent = body.transfer ? 'Zapisz i przekaż sprawę' : 'Zapisz zmianę';
+      $('confirmCategory').hidden = false;
+    } catch {
+      $('correctionPreview').textContent = 'Nie udało się sprawdzić odbiorcy. Spróbuj ponownie.';
+    } finally {
+      $('checkCategory').disabled = false;
+    }
+  };
+  $('confirmCategory').onclick = async () => {
+    if (!previewCategory || !$('correctionForm').reportValidity()) return;
+    const { previousCategory, category, institutionId } = previewCategory;
+    $('confirmCategory').disabled = true;
+    try {
+      await send('/category', { headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ previousCategory, category, institutionId, reason: $('correctionReason').value.trim() }) });
+    } catch {
+      $('message').textContent = 'Nie udało się zapisać zmiany. Spróbuj ponownie.';
+    } finally {
+      $('confirmCategory').disabled = false;
+    }
+  };
   $('cancelForm').onsubmit = (event) => {
     event.preventDefault();
     const reason = $('cancelReason').value.trim();
@@ -189,12 +346,125 @@
   };
   $('rejectSend').onclick = () => send('/reject', { headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason: $('rejectReason').value }) });
-  $('closeSend').onclick = () => {
+  function clearPhoto() {
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = null;
+    selectedPhoto = null;
+    $('photoPreview').removeAttribute('src');
+    $('photoPreview').hidden = true;
+    $('afterFile').value = '';
+  }
+
+  function showPhoto(file) {
+    stopCamera();
+    clearPhoto();
+    selectedPhoto = file;
+    photoUrl = URL.createObjectURL(file);
+    $('photoPreview').src = photoUrl;
+    $('photoPreview').hidden = false;
+    $('captureActions').hidden = true;
+    $('confirmActions').hidden = false;
+    $('photoMessage').textContent = '';
+    $('changePhoto').focus();
+  }
+
+  async function startCamera() {
+    stopCamera();
+    $('photoPreview').hidden = true;
+    $('captureActions').hidden = false;
+    $('confirmActions').hidden = true;
+    $('photoMessage').textContent = 'Uruchamianie aparatu…';
+    $('choosePhoto').focus();
+    const generation = cameraGeneration;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (generation !== cameraGeneration) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      cameraStream = stream;
+      $('cameraPreview').srcObject = stream;
+      $('cameraPreview').hidden = false;
+      $('photoMessage').textContent = '';
+    } catch {
+      if (generation === cameraGeneration) $('photoMessage').textContent = 'Aparat niedostępny. Wybierz zdjęcie z biblioteki.';
+    }
+  }
+
+  function openPhotoDialog() {
+    showForm(null);
+    $('photoDialog').showModal();
+    void startCamera();
+  }
+
+  $('dismissPhoto').onclick = () => $('photoDialog').close();
+  $('photoDialog').addEventListener('cancel', (event) => {
+    if ($('closeSend').disabled) event.preventDefault();
+  });
+  $('photoDialog').addEventListener('close', () => {
+    stopCamera();
+    clearPhoto();
+    $('closeButton').focus();
+  });
+  $('choosePhoto').onclick = () => $('afterFile').click();
+  $('changePhoto').onclick = startCamera;
+  $('cameraPreview').addEventListener('loadeddata', () => {
+    $('takePhoto').disabled = !cameraStream;
+  });
+  $('afterFile').onchange = () => {
     const file = $('afterFile').files[0];
-    if (!file) { $('message').textContent = 'Wybierz zdjęcie sprzątniętego miejsca.'; return; }
+    if (!file) return;
+    if (file.size > maxPhotoBytes) {
+      $('photoMessage').textContent = 'Zdjęcie jest za duże. Maksymalny rozmiar to 20 MB.';
+      $('afterFile').value = '';
+      return;
+    }
+    showPhoto(file);
+  };
+
+  $('takePhoto').onclick = () => {
+    const video = $('cameraPreview');
+    if (!video.videoWidth || !video.videoHeight) return;
+    const generation = cameraGeneration;
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 2048 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((photo) => {
+      if (generation !== cameraGeneration) return;
+      if (!photo) {
+        $('photoMessage').textContent = 'Nie udało się zapisać zdjęcia z aparatu.';
+        return;
+      }
+      showPhoto(new File([photo], 'zdjecie-po.jpg', { type: 'image/jpeg' }));
+    }, 'image/jpeg', 0.85);
+  };
+
+  $('closeSend').onclick = async () => {
+    if (!selectedPhoto) return;
     const form = new FormData();
-    form.append('file', file);
-    send('/close', { body: form });
+    form.append('file', selectedPhoto);
+    const buttons = ['closeSend', 'changePhoto', 'dismissPhoto'];
+    buttons.forEach((id) => $(id).disabled = true);
+    $('photoMessage').textContent = 'Wysyłanie…';
+    try {
+      const res = await fetch(`${api}/close`, { method: 'POST', body: form });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        $('photoMessage').textContent = res.status === 413 ? 'Zdjęcie jest za duże. Maksymalny rozmiar to 20 MB.' : (body.detail || 'Nie udało się zamknąć sprawy.');
+        return;
+      }
+      $('photoDialog').close();
+      $('message').textContent = 'Zapisano. Dziękujemy.';
+      await load();
+    } catch {
+      $('photoMessage').textContent = 'Nie udało się wysłać zdjęcia. Spróbuj ponownie.';
+    } finally {
+      buttons.forEach((id) => $(id).disabled = false);
+    }
   };
   load();
 </script>

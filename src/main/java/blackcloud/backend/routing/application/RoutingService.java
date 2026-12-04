@@ -13,7 +13,6 @@ import static blackcloud.backend.shared.infrastructure.Executors.ROUTING;
 import static org.springframework.transaction.event.TransactionPhase.AFTER_COMMIT;
 
 import blackcloud.backend.delegation.application.DelegationFacade;
-import blackcloud.backend.delegation.domain.DelegationTarget;
 import blackcloud.backend.report.application.ReportFacade;
 import blackcloud.backend.report.domain.ReportSubmitted;
 import blackcloud.backend.routing.domain.RoutingEvent;
@@ -85,12 +84,12 @@ class RoutingService implements RoutingFacade {
     }
 
     private RoutingFacts factsFor(RoutingRun run) {
-        return run.problemVisible() ? problemFacts(run) : RoutingFacts.nothingVisible();
-    }
-
-    private RoutingFacts problemFacts(RoutingRun run) {
-        var report = run.report();
-        return report.isEmergency() ? RoutingFacts.emergency(report.category()) : facts.factsFor(run);
+        if (!run.problemVisible()) {
+            return RoutingFacts.nothingVisible();
+        }
+        return run.report().category() == null
+                ? facts.forReview(run)
+                : facts.factsFor(run);
     }
 
     private void routingFailed(RoutingRun run, RuntimeException e) {
@@ -101,7 +100,7 @@ class RoutingService implements RoutingFacade {
 
     private void delegateToFallback(RoutingRun run) {
         try {
-            delegations.delegate(run.report().id(), DelegationTarget.fallback(FALLBACK_ROUTING_FAILED));
+            delegations.delegateToRegionalFallback(run.report().id(), FALLBACK_ROUTING_FAILED);
         } catch (RuntimeException e) {
             fallbackFailed(run, e);
         }

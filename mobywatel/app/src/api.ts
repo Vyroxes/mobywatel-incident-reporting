@@ -3,10 +3,10 @@ import { apiUrl } from './config';
 import type { Coords } from './coords';
 import { reporterKey } from './reporter';
 
-export type Category = 'WASTE' | 'WATER' | 'NATURE' | 'AIR' | 'ENERGY' | 'ROAD_DAMAGE' | 'FIRE';
+export type Category = 'WASTE' | 'WATER' | 'NATURE' | 'AIR' | 'ENERGY' | 'ROAD_DAMAGE';
 export type ReportStatus =
-  | 'RECEIVED' | 'PROCESSING' | 'DELEGATED' | 'ACCEPTED' | 'RESOLVED' | 'NEEDS_REVIEW' | 'EMERGENCY' | 'NOT_PUBLIC_ROAD' | 'REJECTED' | 'CANCELLED';
-export type DelegationStatus = 'PENDING' | 'NO_ADDRESS' | 'SEND_FAILED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'CLOSED' | 'CANCELLED';
+  | 'RECEIVED' | 'PROCESSING' | 'DELEGATED' | 'ACCEPTED' | 'RESOLVED' | 'NEEDS_REVIEW' | 'NOT_PUBLIC_ROAD' | 'REJECTED' | 'CANCELLED';
+export type DelegationStatus = 'PENDING' | 'NO_ADDRESS' | 'SEND_FAILED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'TRANSFERRED' | 'CLOSED' | 'CANCELLED';
 export type DeliveryChannel = 'E_DELIVERY' | 'EMAIL';
 
 export type Delegation = {
@@ -59,6 +59,7 @@ export type ReportDetails = Omit<ReportSummary, 'mainDelegation'> & {
   delegations: Delegation[];
   findings: Findings;
   address?: string | null;
+  categoryHistory?: { previousCategory: Category | null; category: Category; institution: string; reason: string; at: string }[];
   statusHistory?: { status: ReportStatus; at: string }[];
 };
 
@@ -106,8 +107,18 @@ export async function submitReport(input: {
 }
 
 export async function myReports(): Promise<ReportSummary[]> {
-  const page = await call<{ items: ReportSummary[] }>('/api/zgloszenia/moje', { headers: await headers() });
-  return page.items;
+  const request = { headers: await headers() };
+  const reports = new Map<string, ReportSummary>();
+  let pageNumber = 0;
+  let page: { items: ReportSummary[]; size: number; total: number };
+  do {
+    page = await call(`/api/zgloszenia/moje?page=${pageNumber}`, request);
+    for (const report of page.items) {
+      if (!reports.has(report.id)) reports.set(report.id, report);
+    }
+    pageNumber++;
+  } while (page.items.length === page.size && pageNumber * page.size < page.total);
+  return [...reports.values()];
 }
 
 export async function reportDetails(id: string): Promise<ReportDetails> {

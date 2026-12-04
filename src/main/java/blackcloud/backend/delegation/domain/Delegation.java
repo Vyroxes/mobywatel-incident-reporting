@@ -110,6 +110,20 @@ public record Delegation(
         return with(REJECTED, sentAt, now, truncated(reason));
     }
 
+    public boolean isOpen() {
+        return OPEN.contains(status);
+    }
+
+    public Delegation transfer(String reason, Instant now) {
+        requireStatusIn(OPEN);
+        return with(TRANSFERRED, sentAt, now, truncated(reason));
+    }
+
+    public Delegation withRoutingReason(RoutingReason correctedReason) {
+        return new Delegation(id, reportId, institutionId, institutionKind, institutionName, correctedReason,
+                channel, address, deliveryReference, status, sentAt, respondedAt, rejectionReason, expiresAt, createdAt);
+    }
+
     public Delegation cancel(String reason, Instant now) {
         requireStatusIn(OPEN);
         return with(CANCELLED, sentAt, now, truncated(reason));

@@ -9,6 +9,8 @@ import blackcloud.backend.report.domain.Report;
 import blackcloud.backend.report.domain.ReportStatus;
 import blackcloud.backend.report.domain.UserRef;
 import blackcloud.backend.routing.application.RoutingFacade;
+import blackcloud.backend.routing.domain.RoutingStep;
+import blackcloud.backend.shared.domain.Category;
 import blackcloud.backend.shared.domain.Page;
 import blackcloud.backend.shared.domain.PageQuery;
 import blackcloud.backend.tracking.domain.ReportDetails;
@@ -56,8 +58,20 @@ class TrackingService implements TrackingFacade {
                         ReportStatus.valueOf(row.getString("status")),
                         row.getObject("changed_at", OffsetDateTime.class).toInstant()))
                 .list();
+        var events = routing.events(reportId, 0);
+        var corrections = events.stream()
+                .filter(event -> event.step() == RoutingStep.CATEGORY_CORRECTION)
+                .map(event -> new ReportDetails.CategoryChange(
+                        category(event.details().get("previousCategory")), category(event.details().get("category")),
+                        (String) event.details().get("institution"), (String) event.details().get("reason"),
+                        event.occurredAt()))
+                .toList();
         return new ReportDetails(report, routing.decision(reportId), delegations.delegationsOf(reportId),
-                ReportFindings.from(routing.events(reportId, 0)), history);
+                ReportFindings.from(events), history, corrections);
+    }
+
+    private static Category category(Object value) {
+        return value == null ? null : Category.valueOf(value.toString());
     }
 
     @Override

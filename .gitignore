@@ -50,3 +50,8 @@ perf/results/
 *.ipr
 .vscode/
 .factorypath
+
+# Other
+Zdjęcia/
+Zdjęcia mObywatel/
+Prezentacja/

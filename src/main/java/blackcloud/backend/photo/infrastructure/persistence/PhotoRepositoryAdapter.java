@@ -24,8 +24,7 @@ class PhotoRepositoryAdapter implements PhotoRepositoryPort {
     @Override
     @Transactional
     public void updateSuggestion(String photoId, CategorySuggestion suggestion) {
-        repository.updateSuggestion(photoId, suggestion.category(), suggestion.confidence(), suggestion.summary(),
-                suggestion.hazard());
+        repository.updateSuggestion(photoId, suggestion.category(), suggestion.confidence(), suggestion.summary());
     }
 
     private static PhotoEntity toEntity(Photo photo) {

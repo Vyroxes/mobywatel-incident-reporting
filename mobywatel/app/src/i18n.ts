@@ -9,7 +9,6 @@ export const CATEGORY: Record<Category, string> = {
   AIR: 'Zanieczyszczone powietrze',
   ENERGY: 'Instalacja energetyczna',
   ROAD_DAMAGE: 'Dziura w drodze',
-  FIRE: 'Ogień',
 };
 
 /** Tytuł zgłoszenia: rodzaj sprawy, a dla odrzuconego — że na zdjęciu nie ma naruszenia. */
@@ -24,8 +23,7 @@ export const REPORT_STATUS: Record<ReportStatus, StatusInfo> = {
   DELEGATED: { label: 'Przekazane', description: 'Sprawa jest u właściwej służby i czeka na przyjęcie.', color: '#F2B23E' },
   ACCEPTED: { label: 'Przyjęte przez służbę', description: 'Służba przyjęła sprawę i się nią zajmuje.', color: '#6FB6FF' },
   RESOLVED: { label: 'Załatwione', description: 'Służba zamknęła sprawę i dołączyła zdjęcie sprzątniętego miejsca.', color: '#2FA463' },
-  NEEDS_REVIEW: { label: 'Do wyjaśnienia', description: 'Nie udało się przekazać sprawy żadnej służbie. Wyjaśniamy to.', color: '#FF8A3D' },
-  EMERGENCY: { label: 'Dzwoń 112', description: 'Zagrożenie życia lub pożar zgłasza się pod numer 112.', color: '#E3243B' },
+  NEEDS_REVIEW: { label: 'Do wyjaśnienia', description: 'Zgłoszenie wymaga ręcznej weryfikacji.', color: '#FF8A3D' },
   NOT_PUBLIC_ROAD: { label: 'Droga niepubliczna', description: 'To nie jest droga publiczna, więc nie ma służby, do której można przekazać sprawę.', color: '#8C9BB0' },
   CANCELLED: { label: 'Anulowane', description: 'Służba anulowała zgłoszenie.', color: '#8C9BB0' },
   REJECTED: { label: 'Odrzucone', description: 'Na zdjęciu nie widać naruszenia środowiskowego ani uszkodzenia drogi, więc sprawy nie przekazaliśmy żadnej służbie.', color: '#8C9BB0' },
@@ -38,6 +36,7 @@ export const DELEGATION_STATUS: Record<DelegationStatus, string> = {
   SENT: 'wysłane, czeka na przyjęcie',
   ACCEPTED: 'przyjęte',
   REJECTED: '„to nie nasze” — sprawa poszła dalej',
+  TRANSFERRED: 'Przekazana po korekcie kategorii',
   CLOSED: 'zamknięte',
   CANCELLED: 'Anulowane',
 };
@@ -62,6 +61,7 @@ export const REASON: Record<string, string> = {
   ROAD_MUNICIPAL: 'To droga gminna.',
   ROAD_FOREST: 'To droga leśna.',
   ROAD_CITY_WITH_COUNTY_RIGHTS: 'W mieście na prawach powiatu tą drogą zarządza prezydent miasta.',
+  CLASSIFICATION_UNCERTAIN: 'Zdjęcie wymaga ręcznej weryfikacji i ustalenia kategorii.',
   FALLBACK_NO_CATEGORY: 'Nie rozpoznaliśmy rodzaju sprawy, więc zajmie się nią odbiorca zapasowy.',
   FALLBACK_REGISTRY_UNAVAILABLE: 'Rejestry nie odpowiedziały, więc sprawę przekazaliśmy odbiorcy zapasowemu.',
   FALLBACK_ROAD_UNKNOWN: 'Nie ustaliliśmy zarządcy drogi, więc zajmie się tym odbiorca zapasowy.',

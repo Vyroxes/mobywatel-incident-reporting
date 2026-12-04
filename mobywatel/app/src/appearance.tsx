@@ -3,7 +3,7 @@ import { Platform, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { palettes, type Palette, type ThemeScheme } from './theme';
 
-export const THEME_LABELS = { light: 'Jasny', dark: 'Ciemny', system: 'Systemowy' } as const;
+export const THEME_LABELS = { light: 'Tryb jasny', dark: 'Tryb ciemny', system: 'Używaj ustawień urządzenia' } as const;
 export type AppearanceMode = keyof typeof THEME_LABELS;
 
 const STORAGE_KEY = 'app-appearance';

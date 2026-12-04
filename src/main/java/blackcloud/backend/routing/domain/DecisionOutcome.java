@@ -2,7 +2,7 @@ package blackcloud.backend.routing.domain;
 
 public enum DecisionOutcome {
     DELEGATE,
-    EMERGENCY,
+    NEEDS_REVIEW,
     NOT_PUBLIC_ROAD,
     REJECTED,
 }

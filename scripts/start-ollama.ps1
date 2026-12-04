@@ -106,9 +106,12 @@ if ($cudaReady) {
 }
 
 if (!$SkipModelPull) {
-    foreach ($model in 'qwen2.5vl:3b', 'hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF:Q8_0') {
-        & docker @activeCompose exec -T ollama ollama pull $model
-        if ($LASTEXITCODE -ne 0) { throw "Nie udało się pobrać modelu $model." }
+    & docker @activeCompose exec -T ollama ollama pull qwen3.5:4b-q4_K_M
+    if ($LASTEXITCODE -ne 0) { throw 'Nie udało się pobrać modelu qwen3.5:4b-q4_K_M.' }
+    $freeMib = & docker @activeCompose exec -T ollama cat /run/ollama-hardware/free-mib
+    if ($cudaReady -and ($freeMib -match '^\d+$') -and [int]$freeMib -ge 8192) {
+        & docker @activeCompose exec -T ollama ollama pull qwen3.5:9b-q4_K_M
+        if ($LASTEXITCODE -ne 0) { Write-Warning 'Nie udało się pobrać 9B. Aplikacja użyje 4B.' }
     }
 }
 & docker @activeCompose exec -T ollama ollama list

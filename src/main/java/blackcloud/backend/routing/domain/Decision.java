@@ -1,8 +1,8 @@
 package blackcloud.backend.routing.domain;
 
 import static blackcloud.backend.routing.domain.DecisionOutcome.DELEGATE;
-import static blackcloud.backend.routing.domain.DecisionOutcome.EMERGENCY;
-import static blackcloud.backend.shared.domain.RoutingReason.EMERGENCY_CALL_112;
+import static blackcloud.backend.routing.domain.DecisionOutcome.NEEDS_REVIEW;
+import static blackcloud.backend.shared.domain.RoutingReason.CLASSIFICATION_UNCERTAIN;
 
 import blackcloud.backend.delegation.domain.DelegationTarget;
 import blackcloud.backend.shared.domain.RoutingReason;
@@ -13,8 +13,12 @@ public record Decision(DecisionOutcome outcome, RoutingReason reason, String leg
         return new Decision(DELEGATE, target.reason(), legalBasis, target);
     }
 
-    public static Decision emergency() {
-        return new Decision(EMERGENCY, EMERGENCY_CALL_112, null, null);
+    public static Decision needsReview() {
+        return needsReview(CLASSIFICATION_UNCERTAIN);
+    }
+
+    public static Decision needsReview(RoutingReason reason) {
+        return new Decision(NEEDS_REVIEW, reason, null, null);
     }
 
     public static Decision notPublicRoad() {
@@ -25,7 +29,7 @@ public record Decision(DecisionOutcome outcome, RoutingReason reason, String leg
         return new Decision(DecisionOutcome.REJECTED, RoutingReason.NO_PROBLEM_VISIBLE, null, null);
     }
 
-    public static Decision fallback(RoutingReason reason) {
-        return delegate(DelegationTarget.fallback(reason), null);
+    public static Decision fallback(String voivodeshipCode, RoutingReason reason) {
+        return delegate(DelegationTarget.fallback(voivodeshipCode, reason), null);
     }
 }

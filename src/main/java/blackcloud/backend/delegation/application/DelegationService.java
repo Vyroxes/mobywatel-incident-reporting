@@ -4,15 +4,20 @@ import static blackcloud.backend.report.domain.ReportStatus.ACCEPTED;
 import static blackcloud.backend.report.domain.ReportStatus.CANCELLED;
 import static blackcloud.backend.report.domain.ReportStatus.DELEGATED;
 import static blackcloud.backend.report.domain.ReportStatus.NEEDS_REVIEW;
+import static blackcloud.backend.shared.domain.DomainException.conflict;
+import static blackcloud.backend.shared.domain.DomainException.unavailable;
 import static blackcloud.backend.shared.domain.DomainException.forbidden;
 import static blackcloud.backend.shared.domain.DomainException.invalid;
 import static blackcloud.backend.shared.domain.DomainException.notFound;
+import static blackcloud.backend.shared.domain.RoutingReason.CLASSIFICATION_UNCERTAIN;
 import static blackcloud.backend.shared.domain.RoutingReason.FALLBACK_NO_ADDRESS;
 import static blackcloud.backend.shared.domain.RoutingReason.FALLBACK_REJECTED;
 
+import blackcloud.backend.delegation.domain.CategoryCorrectionPreview;
 import blackcloud.backend.delegation.domain.Delegation;
 import blackcloud.backend.delegation.domain.DelegationLinks;
 import blackcloud.backend.delegation.domain.DelegationNotice;
+import blackcloud.backend.delegation.domain.DelegationStatus;
 import blackcloud.backend.delegation.domain.DelegationTarget;
 import blackcloud.backend.delegation.domain.DelegationView;
 import blackcloud.backend.delegation.domain.DeliveryRoute;
@@ -27,6 +32,13 @@ import blackcloud.backend.photo.domain.Photo;
 import blackcloud.backend.report.application.ReportFacade;
 import blackcloud.backend.report.domain.Report;
 import blackcloud.backend.report.domain.ReportStatus;
+import blackcloud.backend.routing.application.CategoryRouting;
+import blackcloud.backend.routing.domain.Decision;
+import blackcloud.backend.routing.domain.RoutingStep;
+import blackcloud.backend.routing.domain.StepOutcome;
+import blackcloud.backend.routing.infrastructure.RoutingEventRepositoryPort;
+import blackcloud.backend.shared.domain.Category;
+import blackcloud.backend.shared.domain.RoutingReason;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -61,13 +73,28 @@ class DelegationService implements DelegationFacade {
     private final ReportFacade reports;
     private final PhotoFacade photos;
     private final Clock clock;
+    private final CategoryRouting categoryRouting;
+    private final RoutingEventRepositoryPort routingEvents;
 
     @Override
     public List<Delegation> delegate(String reportId, DelegationTarget target) {
         var report = reports.report(reportId);
-        var delegations = withFallbackIfUnreachable(report, target, deliver(report, target, null));
-        reports.changeStatus(reportId, statusAfterSending(delegations.getLast()));
-        return delegations;
+        if (target.isFallback()) {
+            return deliverFallback(report, target, null).stream().toList();
+        }
+        var primary = deliver(report, target, null);
+        if (primary.isDelivered()) {
+            reports.changeStatus(reportId, DELEGATED);
+            return List.of(primary);
+        }
+        return regionalFallback(report, FALLBACK_NO_ADDRESS, primary)
+                .map(fallback -> List.of(primary, fallback))
+                .orElseGet(() -> List.of(primary));
+    }
+
+    @Override
+    public void delegateToRegionalFallback(String reportId, RoutingReason reason) {
+        regionalFallback(reports.report(reportId), reason, null);
     }
 
     @Override
@@ -127,9 +154,75 @@ class DelegationService implements DelegationFacade {
     @Transactional
     public Delegation close(String token, byte[] afterPhoto) {
         requireAfterPhoto(afterPhoto);
-        return closedWith(lockedDelegationOf(token).close(Instant.now(clock)),
-                photos.upload(new UploadPhotoCommand(afterPhoto)));
+        var delegation = lockedDelegationOf(token);
+        var closed = delegation.close(Instant.now(clock));
+        var photo = photos.upload(new UploadPhotoCommand(afterPhoto));
+        if (delegation.status() == DelegationStatus.SENT) {
+            reports.changeStatus(delegation.reportId(), ACCEPTED);
+            closed = delegation.close(Instant.now(clock));
+        }
+        return closedWith(closed, photo);
     }
+
+    @Override
+    public CategoryCorrectionPreview previewCategory(String token, Category category) {
+        var delegation = delegationOf(token);
+        var report = reports.report(delegation.reportId());
+        var correction = correction(delegation, report, category);
+        return new CategoryCorrectionPreview(report.category(), category, correction.recipient().id(),
+                correction.recipient().name(), !correction.recipient().id().equals(delegation.institutionId()));
+    }
+
+    @Override
+    @Transactional
+    public Delegation correctCategory(String token, Category previous, Category category, String institutionId,
+            String reason) {
+        requireReason(reason);
+        var delegation = lockedDelegationOf(token);
+        var report = reports.report(delegation.reportId());
+        if (previous != report.category()) {
+            throw conflict("delegation.category.stale");
+        }
+        var correction = correction(delegation, report, category);
+        if (!correction.recipient().id().equals(institutionId)) {
+            throw conflict("delegation.category.stale");
+        }
+        var corrected = delegation.withRoutingReason(correction.decision().reason());
+        if (!institutionId.equals(delegation.institutionId())) {
+            corrected = delegation.transfer(reason, clock.instant());
+            var sent = deliverResolved(report.withCategory(category), correction.decision().target(),
+                    correction.recipient(), corrected);
+            if (!sent.isDelivered()) {
+                throw unavailable("delegation.category.delivery");
+            }
+            reports.changeStatus(report.id(), DELEGATED);
+        }
+        saveResponse(corrected);
+        reports.classify(report.id(), category, report.suggestedCategory());
+        categoryRouting.record(report, category, delegation.institutionName(), reason.strip(), correction.decision());
+        return corrected;
+    }
+
+    private Correction correction(Delegation delegation, Report report, Category category) {
+        boolean review = report.status() == NEEDS_REVIEW && delegation.isFallback();
+        if (!delegation.isOpen() || (!review && report.status() != DELEGATED && report.status() != ACCEPTED)) {
+            throw conflict("delegation.transition.invalid");
+        }
+        if (category == report.category()) {
+            throw invalid("delegation.category.same");
+        }
+        var decision = categoryRouting.preview(report, category);
+        var target = decision.target();
+        if (target == null || target.isFallback()) {
+            throw conflict("delegation.category.recipient");
+        }
+        var recipient = institutions.resolve(target.lookup())
+                .filter(institution -> institution.id().equals(delegation.institutionId()) || institution.isDeliverable())
+                .orElseThrow(() -> conflict("delegation.category.recipient"));
+        return new Correction(decision, recipient);
+    }
+
+    private record Correction(Decision decision, Institution recipient) {}
 
     private Delegation closedWith(Delegation closed, Photo afterPhoto) {
         saveResponse(closed);
@@ -146,23 +239,42 @@ class DelegationService implements DelegationFacade {
     }
 
     private void forwardToFallback(Delegation rejected) {
-        var forwarded = deliver(reports.report(rejected.reportId()),
-                DelegationTarget.fallback(FALLBACK_REJECTED), rejected);
-        reports.changeStatus(rejected.reportId(), statusAfterSending(forwarded));
+        regionalFallback(reports.report(rejected.reportId()), FALLBACK_REJECTED, rejected);
     }
 
-    private List<Delegation> withFallbackIfUnreachable(Report report, DelegationTarget target, Delegation delegation) {
-        return delegation.isDelivered() || target.isFallback()
-                ? List.of(delegation)
-                : List.of(delegation, deliver(report, DelegationTarget.fallback(FALLBACK_NO_ADDRESS), delegation));
+    private Optional<Delegation> regionalFallback(Report report, RoutingReason reason, Delegation previous) {
+        var region = routingEvents.findAfter(report.id(), 0).reversed().stream()
+                .filter(event -> event.step() == RoutingStep.PARCEL && event.outcome() == StepOutcome.DONE)
+                .map(event -> event.details().get("parcelId"))
+                .filter(value -> value instanceof String parcelId && parcelId.matches("[0-9]{6}_.+"))
+                .map(value -> value.toString().substring(0, 2))
+                .findFirst();
+        if (region.isEmpty()) {
+            reports.changeStatus(report.id(), NEEDS_REVIEW);
+            return Optional.empty();
+        }
+        return deliverFallback(report, DelegationTarget.fallback(region.get(), reason), previous);
+    }
+
+    private Optional<Delegation> deliverFallback(Report report, DelegationTarget target, Delegation previous) {
+        var result = institutions.resolve(target.lookup()).filter(Institution::isDeliverable)
+                .map(institution -> deliverResolved(report, target, institution, previous));
+        var status = target.reason() == CLASSIFICATION_UNCERTAIN ? NEEDS_REVIEW
+                : result.map(DelegationService::statusAfterSending).orElse(NEEDS_REVIEW);
+        reports.changeStatus(report.id(), status);
+        return result;
     }
 
     private Delegation deliver(Report report, DelegationTarget target, Delegation previous) {
-        var institution = institutions.resolve(target.lookup());
-        var created = created(report.id(), target, institution.orElse(null));
+        return deliverResolved(report, target, institutions.resolve(target.lookup()).orElse(null), previous);
+    }
+
+    private Delegation deliverResolved(Report report, DelegationTarget target, Institution institution,
+            Delegation previous) {
+        var created = created(report.id(), target, institution);
         repository.insert(created);
         var sent = sent(new DelegationNotice(created, report, links.linkFor(created), previous),
-                institution.map(DeliveryRoute::routesTo).orElse(List.of()));
+                institution == null ? List.of() : DeliveryRoute.routesTo(institution));
         repository.update(sent);
         return sent;
     }

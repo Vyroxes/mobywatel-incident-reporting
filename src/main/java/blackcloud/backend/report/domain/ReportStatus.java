@@ -7,7 +7,6 @@ public enum ReportStatus {
     ACCEPTED,
     RESOLVED,
     NEEDS_REVIEW,
-    EMERGENCY,
     NOT_PUBLIC_ROAD,
     REJECTED,
     CANCELLED,

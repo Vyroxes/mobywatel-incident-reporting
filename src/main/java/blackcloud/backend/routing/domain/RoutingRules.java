@@ -7,8 +7,8 @@ import static blackcloud.backend.institution.domain.InstitutionKind.WATER_AUTHOR
 import static blackcloud.backend.registry.domain.Registry.FORESTS;
 import static blackcloud.backend.registry.domain.Registry.ROADS;
 import static blackcloud.backend.shared.domain.RoutingReason.AIR_POLLUTION;
+import static blackcloud.backend.shared.domain.RoutingReason.CLASSIFICATION_UNCERTAIN;
 import static blackcloud.backend.shared.domain.RoutingReason.ENERGY_INFRASTRUCTURE;
-import static blackcloud.backend.shared.domain.RoutingReason.FALLBACK_NO_CATEGORY;
 import static blackcloud.backend.shared.domain.RoutingReason.FALLBACK_REGISTRY_UNAVAILABLE;
 import static blackcloud.backend.shared.domain.RoutingReason.FALLBACK_ROAD_UNKNOWN;
 import static blackcloud.backend.shared.domain.RoutingReason.NATURE_DAMAGE;
@@ -53,11 +53,11 @@ public class RoutingRules {
     }
 
     private static Decision visibleProblem(RoutingFacts facts) {
-        return switch (facts.category()) {
-            case null -> Decision.fallback(FALLBACK_NO_CATEGORY);
-            case FIRE -> Decision.emergency();
-            default -> facts.parcel() == null ? Decision.fallback(FALLBACK_REGISTRY_UNAVAILABLE) : byCategory(facts);
-        };
+        if (facts.category() == null) {
+            return facts.parcel() == null ? Decision.needsReview()
+                    : Decision.fallback(facts.parcel().voivodeshipCode(), CLASSIFICATION_UNCERTAIN);
+        }
+        return facts.parcel() == null ? Decision.needsReview(FALLBACK_REGISTRY_UNAVAILABLE) : byCategory(facts);
     }
 
     private static Decision byCategory(RoutingFacts facts) {
@@ -68,7 +68,6 @@ public class RoutingRules {
             case AIR -> Decision.delegate(municipality(facts.parcel(), AIR_POLLUTION), MUNICIPAL_TASKS_LAW);
             case ENERGY -> Decision.delegate(municipality(facts.parcel(), ENERGY_INFRASTRUCTURE), MUNICIPAL_TASKS_LAW);
             case ROAD_DAMAGE -> road(facts);
-            case FIRE -> Decision.emergency();
         };
     }
 
@@ -80,7 +79,7 @@ public class RoutingRules {
 
     private static Decision wasteOutsideNationalPark(RoutingFacts facts) {
         if (!facts.answered(FORESTS)) {
-            return Decision.fallback(FALLBACK_REGISTRY_UNAVAILABLE);
+            return Decision.fallback(facts.parcel().voivodeshipCode(), FALLBACK_REGISTRY_UNAVAILABLE);
         }
         return isStateForestDistrict(facts.forest()) ? stateForestWaste(facts) : otherLandWaste(facts);
     }
@@ -106,7 +105,7 @@ public class RoutingRules {
 
     private static Decision road(RoutingFacts facts) {
         if (!facts.answered(ROADS) || facts.road() == null) {
-            return Decision.fallback(FALLBACK_REGISTRY_UNAVAILABLE);
+            return Decision.fallback(facts.parcel().voivodeshipCode(), FALLBACK_REGISTRY_UNAVAILABLE);
         }
         return isManagedByCity(facts) ? cityRoad(facts.parcel()) : roadOfCategory(facts.road().category(), facts);
     }
@@ -131,15 +130,16 @@ public class RoutingRules {
             case VOIVODESHIP -> roadAuthority(VOIVODESHIP_ROAD_KEY, InstitutionKind.VOIVODESHIP, parcel.voivodeshipCode(), ROAD_VOIVODESHIP);
             case COUNTY -> roadAuthority(COUNTY_ROAD_KEY, InstitutionKind.COUNTY, parcel.countyCode(), ROAD_COUNTY);
             case MUNICIPAL -> roadAuthority(MUNICIPAL_ROAD_KEY, MUNICIPALITY, parcel.municipalityCode(), ROAD_MUNICIPAL);
-            case FOREST -> forestRoad(facts.forest());
+            case FOREST -> forestRoad(facts);
             case INTERNAL -> Decision.notPublicRoad();
-            case UNKNOWN -> Decision.fallback(FALLBACK_ROAD_UNKNOWN);
+            case UNKNOWN -> Decision.fallback(parcel.voivodeshipCode(), FALLBACK_ROAD_UNKNOWN);
         };
     }
 
-    private static Decision forestRoad(ForestInfo forest) {
+    private static Decision forestRoad(RoutingFacts facts) {
+        var forest = facts.forest();
         if (forest == null || !forest.hasDistrict()) {
-            return Decision.fallback(FALLBACK_ROAD_UNKNOWN);
+            return Decision.fallback(facts.parcel().voivodeshipCode(), FALLBACK_ROAD_UNKNOWN);
         }
         return Decision.delegate(forestDistrict(forest, ROAD_FOREST), ROAD_LAW);
     }

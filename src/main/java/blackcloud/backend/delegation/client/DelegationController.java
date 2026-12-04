@@ -5,6 +5,9 @@ import static org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE;
 
 import blackcloud.backend.delegation.application.DelegationFacade;
 import blackcloud.backend.delegation.client.dto.CloseDelegationRequest;
+import blackcloud.backend.delegation.client.dto.CorrectCategoryRequest;
+import blackcloud.backend.delegation.domain.CategoryCorrectionPreview;
+import blackcloud.backend.shared.domain.Category;
 import blackcloud.backend.delegation.client.dto.DelegationResponse;
 import blackcloud.backend.delegation.client.dto.DelegationViewResponse;
 import blackcloud.backend.delegation.client.dto.RejectDelegationRequest;
@@ -69,6 +72,17 @@ class DelegationController {
     @PostMapping(CANCEL_PATH)
     DelegationResponse cancel(@PathVariable String token, @Valid @RequestBody RejectDelegationRequest request) {
         return DelegationResponse.from(delegations.cancel(token, request.reason()));
+    }
+
+    @GetMapping("/category")
+    CategoryCorrectionPreview previewCategory(@PathVariable String token, @RequestParam Category category) {
+        return delegations.previewCategory(token, category);
+    }
+
+    @PostMapping("/category")
+    DelegationResponse correctCategory(@PathVariable String token, @Valid @RequestBody CorrectCategoryRequest request) {
+        return DelegationResponse.from(delegations.correctCategory(token, request.previousCategory(), request.category(),
+                request.institutionId(), request.reason()));
     }
 
     @Operation(summary = "Close the case with an \"after\" photo (required)")

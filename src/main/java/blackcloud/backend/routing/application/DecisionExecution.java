@@ -46,7 +46,7 @@ class DecisionExecution {
     private void carryOut(RoutingRun run, Decision decision) {
         switch (decision.outcome()) {
             case DELEGATE -> delegate(run, decision, System.nanoTime());
-            case EMERGENCY -> reports.changeStatus(run.report().id(), ReportStatus.EMERGENCY);
+            case NEEDS_REVIEW -> reports.changeStatus(run.report().id(), ReportStatus.NEEDS_REVIEW);
             case NOT_PUBLIC_ROAD -> reports.changeStatus(run.report().id(), ReportStatus.NOT_PUBLIC_ROAD);
             case REJECTED -> reports.changeStatus(run.report().id(), ReportStatus.REJECTED);
         }

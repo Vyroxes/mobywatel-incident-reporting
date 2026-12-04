@@ -59,6 +59,7 @@ export const SECTIONS: ServiceSection[] = [
       s('zagrozenia-zdrowia', 'Zagrożenia zdrowia publicznego', glyph('virus', BLUE, 26, -2, -1), br('alert', RED)),
       s('recepty', 'Recepty', glyph('heart', CORAL)),
       s('ikp', 'mojeIKP', glyph('heart', '#2D68F5'), glyph('heart-half', '#5E8EFA')),
+      s('pwz', 'PWZ diagnosty laboratoryjnego', glyph('card-account-details', CORAL)),
     ],
   },
   {
@@ -115,5 +116,9 @@ export const SECTIONS: ServiceSection[] = [
       s('bilkom', 'Bilkom', glyph('bus', YELLOW)),
       s('karta-mka', 'Karta MKA', glyph('map-marker', YELLOW)),
     ],
+  },
+  {
+    title: 'Inne',
+    items: [s('internet', 'Dostęp do internetu', glyph('web', CYAN))],
   },
 ];

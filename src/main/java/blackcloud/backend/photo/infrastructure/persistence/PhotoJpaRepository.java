@@ -11,12 +11,11 @@ interface PhotoJpaRepository extends JpaRepository<PhotoEntity, String> {
             update PhotoEntity p
                set p.suggestedCategory = :category,
                    p.suggestionConfidence = :confidence,
-                   p.suggestionSummary = :summary,
-                   p.suggestionHazard = :hazard
+                   p.suggestionSummary = :summary
              where p.id = :id
             """;
 
     @Modifying
     @Query(UPDATE_SUGGESTION)
-    void updateSuggestion(String id, Category category, double confidence, String summary, boolean hazard);
+    void updateSuggestion(String id, Category category, double confidence, String summary);
 }

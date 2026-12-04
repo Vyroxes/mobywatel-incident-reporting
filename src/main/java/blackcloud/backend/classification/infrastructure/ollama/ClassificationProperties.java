@@ -6,8 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(ClassificationProperties.PREFIX)
 record ClassificationProperties(
         String baseUrl,
-        String visionModel,
-        String textModel,
+        String model,
+        String largeModel,
+        String gpuMemoryFile,
         Duration timeout,
         String keepAlive
 ) {

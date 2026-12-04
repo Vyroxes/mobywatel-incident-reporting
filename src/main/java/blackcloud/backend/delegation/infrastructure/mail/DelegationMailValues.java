@@ -60,6 +60,7 @@ class DelegationMailValues {
     private static String contextKey(DelegationStatus status) {
         return switch (status) {
             case REJECTED -> CONTEXT_REJECTED;
+            case TRANSFERRED -> "context.category-correction";
             default -> CONTEXT_UNREACHABLE;
         };
     }

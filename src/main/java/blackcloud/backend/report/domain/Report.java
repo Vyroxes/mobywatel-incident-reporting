@@ -56,8 +56,9 @@ public record Report(
         );
     }
 
-    public boolean isEmergency() {
-        return category != null && category.isEmergency();
+    public Report withCategory(Category corrected) {
+        return new Report(id, number, clientId, userIdHash, idempotencyKey, photoId, afterPhotoId, location,
+                address, corrected, suggestedCategory, status, createdAt, updatedAt);
     }
 
     public boolean belongsTo(String otherClientId, String otherUserIdHash) {

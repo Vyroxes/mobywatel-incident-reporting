@@ -226,7 +226,7 @@ async function createReport(req, res) {
 }
 
 async function handle(req, res) {
-  const { pathname } = new URL(req.url, 'http://localhost');
+  const { pathname, searchParams } = new URL(req.url, 'http://localhost');
   if (req.method === 'OPTIONS') {
     res.writeHead(204, CORS);
     return res.end();
@@ -238,7 +238,11 @@ async function handle(req, res) {
   if (api !== 'api' || resource !== 'zgloszenia' || rest.length > 0) throw httpError(404, 'Nie znaleziono');
   if (req.method === 'POST' && !id) return createReport(req, res);
   if (req.method !== 'GET' || !id) throw httpError(404, 'Nie znaleziono');
-  if (id === 'moje' && !photo) return forward(req, res, '/api/v1/reports?size=50');
+  if (id === 'moje' && !photo) {
+    const page = searchParams.get('page') ?? '0';
+    if (!/^\d{1,9}$/.test(page)) throw httpError(400, 'Nieprawidłowy numer strony');
+    return forward(req, res, `/api/v1/reports?size=50&page=${page}`);
+  }
   if (!photo) return forward(req, res, `/api/v1/reports/${encodeURIComponent(id)}`);
   if (photo === 'zdjecie-po') return forward(req, res, `/api/v1/reports/${encodeURIComponent(id)}/after-photo`);
   throw httpError(404, 'Nie znaleziono');

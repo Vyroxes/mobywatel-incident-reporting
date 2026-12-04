@@ -7,10 +7,4 @@ public enum Category {
     AIR,
     ENERGY,
     ROAD_DAMAGE,
-    FIRE,
-    ;
-
-    public boolean isEmergency() {
-        return this == FIRE;
-    }
 }

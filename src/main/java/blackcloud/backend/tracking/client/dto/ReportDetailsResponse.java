@@ -21,7 +21,8 @@ public record ReportDetailsResponse(
         DecisionResponse decision,
         List<DelegationSummaryResponse> delegations,
         ReportFindings findings,
-        List<ReportDetails.StatusEvent> statusHistory
+        List<ReportDetails.StatusEvent> statusHistory,
+        List<ReportDetails.CategoryChange> categoryHistory
 ) {
 
     public static ReportDetailsResponse from(ReportDetails details) {
@@ -40,7 +41,8 @@ public record ReportDetailsResponse(
                 details.decision().map(DecisionResponse::from).orElse(null),
                 details.delegations().stream().map(DelegationSummaryResponse::from).toList(),
                 details.findings(),
-                details.statusHistory()
+                details.statusHistory(),
+                details.categoryHistory()
         );
     }
 }

@@ -1,14 +1,11 @@
 package blackcloud.backend.classification.domain;
 
 import blackcloud.backend.shared.domain.Category;
-import java.util.Objects;
-
 
 public record CategorySuggestion(
         Category category,
         double confidence,
-        String summary,
-        boolean hazard
+        String summary
 ) {
 
     private static final int MAX_SUMMARY_LENGTH = 500;
@@ -19,7 +16,7 @@ public record CategorySuggestion(
     }
 
     public static CategorySuggestion noProblem(double confidence, String summary) {
-        return new CategorySuggestion(null, confidence, summary, false);
+        return new CategorySuggestion(null, confidence, summary);
     }
 
     public boolean showsProblem() {

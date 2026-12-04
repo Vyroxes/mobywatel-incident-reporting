@@ -32,9 +32,6 @@ public record RoutingFacts(
         return new RoutingFacts(null, null, null, null, null, Set.of(), false);
     }
 
-    public static RoutingFacts emergency(Category category) {
-        return new RoutingFacts(category, null, null, null, null, Set.of());
-    }
 
     public boolean answered(Registry registry) {
         return !unavailable.contains(registry);

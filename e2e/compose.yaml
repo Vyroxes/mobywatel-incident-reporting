@@ -29,15 +29,20 @@ services:
       - 'JST_FILE=/app/config/jst.yaml'
     volumes:
       - 'logs:/app/logs'
+      - 'ollama-hardware:/run/ollama-hardware:ro'
       - './data:/app/data'
       - './config:/app/config'
     ports:
       - '127.0.0.1:8090:8090'
     depends_on:
-      - postgres
-      - mailpit
-      - keycloak
-      - ollama
+      postgres:
+        condition: service_started
+      mailpit:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      ollama:
+        condition: service_healthy
     labels:
       org.springframework.boot.ignore: true
 

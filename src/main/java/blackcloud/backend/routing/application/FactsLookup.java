@@ -20,6 +20,7 @@ import blackcloud.backend.registry.domain.RoadInfo;
 import blackcloud.backend.routing.domain.RoutingFacts;
 import blackcloud.backend.routing.domain.RoutingTimeout;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -38,6 +39,11 @@ class FactsLookup {
     RoutingFacts factsFor(RoutingRun run) {
         var batch = new LookupBatch(run, executor, timeout.value());
         return batch.facts(parcel(batch), forest(batch), protectedAreas(batch), road(run, batch));
+    }
+
+    RoutingFacts forReview(RoutingRun run) {
+        var batch = new LookupBatch(run, executor, timeout.value());
+        return new RoutingFacts(null, parcel(batch).join(), null, null, null, Set.of());
     }
 
     private CompletableFuture<ParcelInfo> parcel(LookupBatch batch) {

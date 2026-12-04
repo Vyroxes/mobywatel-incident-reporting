@@ -9,12 +9,17 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
-record RoutingRun(Report report, boolean problemVisible, AtomicInteger sequence, RoutingEventRepositoryPort events,
+record RoutingRun(Report report, boolean problemVisible, AtomicInteger sequence, Consumer<RoutingEvent> events,
         Clock clock) {
 
     static RoutingRun start(Report report, RoutingEventRepositoryPort events, Clock clock) {
-        return new RoutingRun(report, true, new AtomicInteger(), events, clock);
+        return new RoutingRun(report, true, new AtomicInteger(), events::insert, clock);
+    }
+
+    static RoutingRun forPreview(Report report, Clock clock) {
+        return new RoutingRun(report, true, new AtomicInteger(), event -> {}, clock);
     }
 
     RoutingRun with(Report updated) {
@@ -30,7 +35,7 @@ record RoutingRun(Report report, boolean problemVisible, AtomicInteger sequence,
     }
 
     void record(RoutingStep step, StepOutcome outcome, Map<String, Object> details, long durationMillis) {
-        events.insert(
+        events.accept(
                 new RoutingEvent(
                         report.id(),
                         sequence.incrementAndGet(),

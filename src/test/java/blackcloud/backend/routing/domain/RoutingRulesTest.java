@@ -36,7 +36,7 @@ class RoutingRulesTest {
     private static final String VOIVODESHIP = "26";
     private static final String FOREST_DISTRICT = "16-15";
     private static final String NATIONAL_PARK_CODE = "PL.ZIPOP.1393.PN.6";
-    private static final String FALLBACK_AREA = "DEFAULT";
+    private static final String FALLBACK_AREA = "26";
 
     private final RoutingRules rules = new RoutingRules();
 
@@ -154,15 +154,12 @@ class RoutingRulesTest {
                 arguments("pothole without a road nearby goes to the fallback recipient",
                         facts(Category.ROAD_DAMAGE, noForest(), unprotected(), road(RoadCategory.UNKNOWN)),
                         fallbackFor(RoutingReason.FALLBACK_ROAD_UNKNOWN)),
-                arguments("fire is a 112 emergency without delegation",
-                        facts(Category.FIRE, noForest(), unprotected(), noRoad()),
-                        emergency()),
-                arguments("no parcel answer goes to the fallback recipient",
+                arguments("no parcel answer leaves the case for manual review",
                         factsWithout(Category.AIR, Registry.PARCELS),
-                        fallbackFor(RoutingReason.FALLBACK_REGISTRY_UNAVAILABLE)),
-                arguments("photo the AI could not recognise goes to the fallback recipient",
+                        new Expected(DecisionOutcome.NEEDS_REVIEW, RoutingReason.FALLBACK_REGISTRY_UNAVAILABLE, null)),
+                arguments("photo the AI could not recognise goes to manual review",
                         facts(null, noForest(), unprotected(), noRoad()),
-                        fallbackFor(RoutingReason.FALLBACK_NO_CATEGORY)),
+                        fallbackFor(RoutingReason.CLASSIFICATION_UNCERTAIN)),
                 arguments("photo without any environmental or road problem is rejected without delegation",
                         RoutingFacts.nothingVisible(),
                         rejected())
@@ -235,10 +232,6 @@ class RoutingRulesTest {
 
     private static Expected fallbackFor(RoutingReason reason) {
         return delegatesTo(reason, recipient(InstitutionKind.FALLBACK, FALLBACK_AREA));
-    }
-
-    private static Expected emergency() {
-        return new Expected(DecisionOutcome.EMERGENCY, RoutingReason.EMERGENCY_CALL_112, null);
     }
 
     private static Expected rejected() {

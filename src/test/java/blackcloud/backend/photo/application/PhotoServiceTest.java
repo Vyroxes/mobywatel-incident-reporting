@@ -38,7 +38,7 @@ class PhotoServiceTest extends AbstractOfflineIntegrationTest {
     void suggestsCategoryOfStoredPhoto() {
         // given
         when(classifier.classify(any()))
-                .thenReturn(Optional.of(new CategorySuggestion(Category.WASTE, 0.9, "Opony w lesie.", false)));
+                .thenReturn(Optional.of(new CategorySuggestion(Category.WASTE, 0.9, "Opony w lesie.")));
         var photo = photos.upload(photoTakenInTheForest());
 
         // when

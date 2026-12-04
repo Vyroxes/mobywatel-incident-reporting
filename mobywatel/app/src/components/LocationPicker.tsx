@@ -65,7 +65,7 @@ export default function LocationPicker({ initialCoords, saving, saveError, onCan
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.root]}>
-      <Screen title={t("Miejsce zdarzenia")} backLabel={t("Wróć")} onBack={onCancel} largeTitle={false} scrollable={false}>
+      <Screen title={t("Miejsce zdarzenia")} onBack={onCancel} largeTitle={false} scrollable={false}>
         <Text style={styles.lead}>
           {t('Postaw pinezkę na mapie albo wpisz współrzędne lub adres.')}
         </Text>

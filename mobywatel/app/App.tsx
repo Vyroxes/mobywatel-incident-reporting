@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { PhoneHomeIndicator, PhoneStatus } from './src/components/PhoneSystemBars';
 import { MockupWatermark } from './src/components/Mockup';
-import { useMockupNotice } from './src/components/List';
 import { LanguageProvider } from './src/language';
 import CameraModal from './src/components/CameraModal';
 import LocationPicker from './src/components/LocationPicker';
 import ReportPreview from './src/components/ReportPreview';
 import ReportStatus, { ReportState } from './src/components/ReportStatus';
 import TabBar, { Tab } from './src/components/TabBar';
-import { DocumentsScreen, MoreScreen, QrScreen, SearchScreen, ServicesScreen } from './src/screens/Screens';
+import { DocumentsScreen, MoreScreen, PreferenceScreen, QrScreen, SearchScreen, ServicesScreen, type Preference } from './src/screens/Screens';
 import ReportDetailsScreen from './src/screens/ReportDetailsScreen';
 import ViolationScreen from './src/screens/ViolationScreen';
 import { newReportDraft, Photo, prepareReport, ReportError, ReportSubmission, sendReport } from './src/report';
@@ -33,9 +33,11 @@ export default function App() {
 
 function AppContent() {
   const { styles, scheme } = useStyles();
-  const notInMockup = useMockupNotice();
-  const [tab, setTab] = useState<Tab>('uslugi');
+  const [tab, setTab] = useState<Tab>('dokumenty');
   const [overlay, setOverlay] = useState<Overlay>({ kind: 'none' });
+  const [preference, setPreference] = useState<Preference | null>(null);
+  const [searchActive, setSearchActive] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
   const [report, setReport] = useState<ReportState>({ kind: 'idle' });
   const pendingSubmission = useRef<ReportSubmission | null>(null);
@@ -63,15 +65,21 @@ function AppContent() {
       if (draftOpen) return setDraftOpen(false), true;
       if (overlay.kind === 'details') return setOverlay({ kind: 'violation' }), true;
       if (overlay.kind === 'violation') return setOverlay({ kind: 'none' }), true;
-      if (tab === 'uslugi') return false;
-      setTab('uslugi');
+      if (preference) return setPreference(null), true;
+      if (searchActive) {
+        setSearchActive(false);
+        setSearchQuery('');
+        return true;
+      }
+      if (tab === 'dokumenty') return false;
+      setTab('dokumenty');
       return true;
     });
     return () => sub.remove();
-  }, [tab, overlay, draftOpen, editingLocation]);
+  }, [tab, overlay, draftOpen, editingLocation, preference, searchActive]);
 
   function onService(s: Service) {
-    if (s.id !== VIOLATION_ID) return notInMockup();
+    if (s.id !== VIOLATION_ID) return;
     setOverlay({ kind: 'violation' });
   }
 
@@ -153,70 +161,83 @@ function AppContent() {
     }
   }
 
+  const baseObscured = overlay.kind !== 'none' || !!preference || draftOpen;
+  const violationObscured = overlay.kind === 'details' || draftOpen;
+
   return (
     <SafeAreaProvider>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <View style={styles.root}>
+        <PhoneStatus />
         <View style={styles.content}>
-          {overlay.kind === 'violation' && (
-            <ViolationScreen
-              refreshKey={refreshKey}
-              onBack={() => setOverlay({ kind: 'none' })}
-              onReport={onNewReport}
-              hasDraft={!!draft}
-              draftBusy={draftBusy}
-              draftError={draftError}
-              onDiscardDraft={() => void persistDraft(null)}
-              onOpen={(id) => setOverlay({ kind: 'details', id })}
-            />
-          )}
-          {overlay.kind === 'details' && (
-            <ReportDetailsScreen id={overlay.id} onBack={() => setOverlay({ kind: 'violation' })} />
-          )}
-          {overlay.kind === 'none' && (
-            <>
+          <View style={styles.content} pointerEvents={baseObscured ? 'none' : 'auto'}
+            aria-hidden={baseObscured} accessibilityElementsHidden={baseObscured}
+            importantForAccessibility={baseObscured ? 'no-hide-descendants' : 'auto'}>
+            <View style={styles.content}>
               {tab === 'dokumenty' && <DocumentsScreen />}
               {tab === 'uslugi' && <ServicesScreen onService={onService} />}
               {tab === 'kod' && <QrScreen />}
-              {tab === 'szukaj' && <SearchScreen onService={onService} />}
-              {tab === 'wiecej' && <MoreScreen />}
-            </>
+              {tab === 'szukaj' && <SearchScreen onService={onService} active={searchActive} onActiveChange={setSearchActive}
+                query={searchQuery} onQueryChange={setSearchQuery} />}
+              {tab === 'wiecej' && <MoreScreen onPreference={setPreference} />}
+            </View>
+            {!searchActive && <TabBar active={tab} onChange={setTab} />}
+          </View>
+          {overlay.kind !== 'none' && (
+            <View style={styles.layer} pointerEvents={violationObscured ? 'none' : 'auto'}
+              aria-hidden={violationObscured} accessibilityElementsHidden={violationObscured}
+              importantForAccessibility={violationObscured ? 'no-hide-descendants' : 'auto'}>
+              <ViolationScreen
+                refreshKey={refreshKey}
+                onBack={() => setOverlay({ kind: 'none' })}
+                onReport={onNewReport}
+                hasDraft={!!draft}
+                draftBusy={draftBusy}
+                draftError={draftError}
+                onDiscardDraft={() => void persistDraft(null)}
+                onOpen={(id) => setOverlay({ kind: 'details', id })}
+              />
+            </View>
           )}
+          {overlay.kind === 'details' && (
+            <View style={styles.layer}>
+              <ReportDetailsScreen id={overlay.id} onBack={() => setOverlay({ kind: 'violation' })} />
+            </View>
+          )}
+          {preference && (
+            <View style={styles.layer}>
+              <PreferenceScreen preference={preference} onBack={() => setPreference(null)} />
+            </View>
+          )}
+          {draftOpen && draft && (editingLocation ? (
+            <LocationPicker
+              initialCoords={draft.coords}
+              saving={draftBusy}
+              saveError={draftError}
+              onCancel={() => setEditingLocation(false)}
+              onConfirm={async (coords, selectedAddress) => {
+                const unchanged = coords.latitude === draft.coords?.latitude && coords.longitude === draft.coords?.longitude;
+                const nextAddress = selectedAddress ?? (unchanged ? draft.address : undefined);
+                if (await persistDraft({ ...draft, coords, address: nextAddress })) {
+                  setEditingLocation(false);
+                }
+              }}
+            />
+          ) : (
+            <ReportPreview
+              photo={draft}
+              onBack={() => setDraftOpen(false)}
+              onEditLocation={draft.submissionStarted ? undefined : () => setEditingLocation(true)}
+              onEditPhoto={draft.submissionStarted ? undefined : () => setCameraOpen(true)}
+              onSubmit={() => void sendDraft()}
+              busy={draftBusy}
+              error={draftError}
+            />
+          ))}
         </View>
-        <TabBar
-          active={tab}
-          onChange={(t) => {
-            setOverlay({ kind: 'none' });
-            setTab(t);
-          }}
-        />
+        <PhoneHomeIndicator reserveNativeSpace={searchActive || baseObscured} />
         <MockupWatermark />
       </View>
-      {draftOpen && draft && (editingLocation ? (
-        <LocationPicker
-          initialCoords={draft.coords}
-          saving={draftBusy}
-          saveError={draftError}
-          onCancel={() => setEditingLocation(false)}
-          onConfirm={async (coords, selectedAddress) => {
-            const unchanged = coords.latitude === draft.coords?.latitude && coords.longitude === draft.coords?.longitude;
-            const nextAddress = selectedAddress ?? (unchanged ? draft.address : undefined);
-            if (await persistDraft({ ...draft, coords, address: nextAddress })) {
-              setEditingLocation(false);
-            }
-          }}
-        />
-      ) : (
-        <ReportPreview
-          photo={draft}
-          onBack={() => setDraftOpen(false)}
-          onEditLocation={draft.submissionStarted ? undefined : () => setEditingLocation(true)}
-          onEditPhoto={draft.submissionStarted ? undefined : () => setCameraOpen(true)}
-          onSubmit={() => void sendDraft()}
-          busy={draftBusy}
-          error={draftError}
-        />
-      ))}
       <CameraModal visible={cameraOpen} onPhoto={onPhoto} onClose={() => setCameraOpen(false)} />
       <ReportStatus
         state={report}
@@ -233,4 +254,5 @@ function AppContent() {
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1 },
+  layer: { ...StyleSheet.absoluteFill, backgroundColor: colors.background },
 }));

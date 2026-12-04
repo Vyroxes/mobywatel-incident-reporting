@@ -3,7 +3,7 @@
 # Plik jest sprawdzany co 3 sekundy: zapis = przeładowanie bez restartu.
 # Priorytet źródeł: FILE (ten plik) > JST_IMPORT > PATTERN (wzorzec nadleśnictw).
 #
-# kind      – FALLBACK (odbiorca zapasowy, areaKey DEFAULT), MUNICIPALITY, COUNTY, VOIVODESHIP, FOREST_DISTRICT, NATIONAL_PARK, LANDSCAPE_PARKS_AUTHORITY,
+# kind      – FALLBACK (odbiorca zapasowy, dwucyfrowy kod TERYT województwa), MUNICIPALITY, COUNTY, VOIVODESHIP, FOREST_DISTRICT, NATIONAL_PARK, LANDSCAPE_PARKS_AUTHORITY,
 #             REGIONAL_ENV_DIRECTORATE, WATER_AUTHORITY, ENV_INSPECTORATE, ROAD_AUTHORITY
 # areaKey   – TERYT (gmina 6 cyfr, powiat 4, województwo 2), kod nadleśnictwa z BDL (np. 16-15),
 #             kod INSPIRE parku narodowego z GDOŚ, zarządcy dróg: NATIONAL:<woj>, VOIVODESHIP:<woj>,
@@ -16,11 +16,86 @@ institutions:
   # Odbiorca zapasowy: dostaje sprawy, dla których system nie ustalił służby (rejestr nie odpowiedział,
   # AI nie rozpoznało zdjęcia, brak adresu e-mail) albo które adresat odesłał jako „to nie nasze”.
   # Na demo można tu wpisać skrzynkę zespołu.
+  # Kolejki demonstracyjne. Adresy .invalid są używane wyłącznie jako etykiety dostawy do Mailpita.
   - kind: FALLBACK
-    areaKey: DEFAULT
-    name: Wojewódzki Inspektorat Ochrony Środowiska w Kielcach (odbiorca zapasowy)
-    email: sekretariat@kielce.wios.gov.pl
-    electronicAddress: AE:PL-29574-31761-HRCIH-30
+    areaKey: "02"
+    name: Odbiorca zapasowy (demo) – woj. dolnośląskie
+    email: dyzurny-02@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "04"
+    name: Odbiorca zapasowy (demo) – woj. kujawsko-pomorskie
+    email: dyzurny-04@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "06"
+    name: Odbiorca zapasowy (demo) – woj. lubelskie
+    email: dyzurny-06@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "08"
+    name: Odbiorca zapasowy (demo) – woj. lubuskie
+    email: dyzurny-08@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "10"
+    name: Odbiorca zapasowy (demo) – woj. łódzkie
+    email: dyzurny-10@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "12"
+    name: Odbiorca zapasowy (demo) – woj. małopolskie
+    email: dyzurny-12@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "14"
+    name: Odbiorca zapasowy (demo) – woj. mazowieckie
+    email: dyzurny-14@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "16"
+    name: Odbiorca zapasowy (demo) – woj. opolskie
+    email: dyzurny-16@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "18"
+    name: Odbiorca zapasowy (demo) – woj. podkarpackie
+    email: dyzurny-18@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "20"
+    name: Odbiorca zapasowy (demo) – woj. podlaskie
+    email: dyzurny-20@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "22"
+    name: Odbiorca zapasowy (demo) – woj. pomorskie
+    email: dyzurny-22@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "24"
+    name: Odbiorca zapasowy (demo) – woj. śląskie
+    email: dyzurny-24@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "26"
+    name: Odbiorca zapasowy (demo) – woj. świętokrzyskie
+    email: dyzurny-26@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "28"
+    name: Odbiorca zapasowy (demo) – woj. warmińsko-mazurskie
+    email: dyzurny-28@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "30"
+    name: Odbiorca zapasowy (demo) – woj. wielkopolskie
+    email: dyzurny-30@demo.invalid
+
+  - kind: FALLBACK
+    areaKey: "32"
+    name: Odbiorca zapasowy (demo) – woj. zachodniopomorskie
+    email: dyzurny-32@demo.invalid
 
   # Nadleśnictwa spoza pliku dostają adres ze wzorca {nazwa}@{rdlp}.lasy.gov.pl (źródło PATTERN).
   - kind: FOREST_DISTRICT

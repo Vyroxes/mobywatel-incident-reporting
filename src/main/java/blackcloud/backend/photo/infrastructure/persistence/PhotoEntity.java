@@ -45,6 +45,4 @@ class PhotoEntity extends PersistableEntity {
     private Double suggestionConfidence;
 
     private String suggestionSummary;
-
-    private Boolean suggestionHazard;
 }

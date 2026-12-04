@@ -17,8 +17,7 @@ export default function StatusBadge({ status }: { status: ReportStatus }) {
   const { t } = useLanguage();
   const { colors, scheme } = useAppearance();
   const info = REPORT_STATUS[status];
-  const darkColor = status === 'EMERGENCY' ? colors.error : info.color;
-  const color = scheme === 'dark' ? darkColor : lightStatusColors[info.color] ?? colors.text;
+  const color = scheme === 'dark' ? info.color : lightStatusColors[info.color] ?? colors.text;
   return (
     <View style={[styles.badge, { backgroundColor: `${color}1A`, borderColor: color }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />

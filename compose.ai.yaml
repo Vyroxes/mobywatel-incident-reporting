@@ -1,10 +1,26 @@
 services:
   ollama:
-    image: 'ollama/ollama:latest'
+    image: 'ollama/ollama:0.40.19'
+    entrypoint: [ '/bin/sh', '-c' ]
+    command:
+      - |
+        free_mib=0
+        if [ "$${CUDA_VISIBLE_DEVICES:-}" != '-1' ]; then
+          free_mib=$$(timeout 6s nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | awk '$$1 > max { max = $$1 } END { print max + 0 }')
+        fi
+        printf '%s\n' "$$free_mib" > /run/ollama-hardware/free-mib
+        exec /bin/ollama serve
+    healthcheck:
+      test: [ 'CMD', '/bin/ollama', 'list' ]
+      interval: 3s
+      timeout: 3s
+      retries: 40
     environment:
       OLLAMA_KEEP_ALIVE: '30m'
+      OLLAMA_NO_CLOUD: '1'
     volumes:
       - 'ollama:/root/.ollama'
+      - 'ollama-hardware:/run/ollama-hardware'
     ports:
       - '127.0.0.1:11435:11434'
     deploy:
@@ -18,5 +34,6 @@ services:
       org.springframework.boot.ignore: true
 
 volumes:
+  ollama-hardware:
   ollama:
     name: zgloszenia_ollama

@@ -14,7 +14,7 @@ podpisany link. Może przyjąć sprawę, odesłać ją albo zamknąć zdjęciem 
 aplikacja (makieta Expo w przeglądarce)
   → makieta backendu mObywatela :3000    token OAuth z Keycloaka :8181 (private_key_jwt + DPoP)
   → API zgłoszeń, Spring Boot :8090
-      → lokalne LLM w Ollamie :11435     qwen2.5vl:3b opisuje zdjęcie, Bielik 4.5B wybiera kategorię
+      → lokalne LLM w Ollamie :11435     Qwen 3.5 4B lub 9B klasyfikuje zdjęcie
       → rejestry publiczne               działki (ULDK), lasy (BDL), ochrona przyrody (GDOŚ), drogi (OSM Overpass)
       → reguły wyboru instytucji
   → e-Doręczenia / e-mail → Mailpit :8025 (łapie każdą wiadomość, nic nie wychodzi na zewnątrz)
@@ -27,12 +27,12 @@ Uruchamiasz projekt po świeżym `git clone`? Wykonaj kroki po kolei. Szczegół
 
 1. Sprawdź [wymagania](#wymagania) i to, czy porty są wolne.
 2. Utwórz `.env` ([rozdział 1](#1-plik-env)).
-3. Uruchom Ollamę i pobierz oba modele (~8,3 GB) ([rozdział 2](#2-lokalne-modele-językowe-ollama)).
+3. Uruchom Ollamę i pobierz model (~3,3 GB) ([rozdział 2](#2-lokalne-modele-językowe-ollama)).
 4. Uruchom stos i poczekaj, aż wstanie ([rozdział 3](#3-uruchomienie-stosu)).
 5. Uruchom test e2e ([rozdział 4](#4-automatyczny-test-e2e-przez-api)). Potrzebne jest zdjęcie, na którym widać problem.
    W repozytorium nie ma zdjęć testowych. W skrypcie podaj ścieżkę do własnego zdjęcia.
 6. Obieg zgłoszenia działa, gdy po routingu jest status `DELEGATED`, Mailpit ma wiadomość z numerem sprawy, a po
-   zamknięciu pojawia się `RESOLVED` i zdjęcie „po”. Test AI wymaga dodatkowo kategorii i trasy bez `FALLBACK_NO_CATEGORY`.
+   zamknięciu pojawia się `RESOLVED` i zdjęcie „po”. Test AI wymaga dodatkowo kategorii i trasy bez `CLASSIFICATION_UNCERTAIN`.
 
 ## Wymagania
 
@@ -49,7 +49,7 @@ Uruchamiasz projekt po świeżym `git clone`? Wykonaj kroki po kolei. Szczegół
   ale Ollama nie ukończyła klasyfikacji nawet z `AI_TIMEOUT=300s`. Limit czasu nie zwiększa dostępnej pamięci.
 - Internet. Potrzebny jest do pobrania obrazów i zależności (Maven, npm) przy budowaniu, a w czasie działania do
   rejestrów publicznych, wyszukiwania adresów i map. Modele językowe działają lokalnie.
-- Około 15 GB wolnego miejsca (obrazy i ~8,3 GB modeli) i 16 GB RAM.
+- Około 15 GB wolnego miejsca (obrazy i ~3,3 GB na model) i 16 GB RAM.
 - Stos działa na CPU lub karcie NVIDIA udostępnionej Dockerowi. Na CPU ustaw `AI_TIMEOUT=300s`.
 - Wolne porty: `5433`, `1025`, `8025`, `8181`, `8090`, `3000`, `8097`, `8098`, `11435`.
 - Do testów z rozdziału 6: JDK 25 i Node 24. Sam stos ich nie potrzebuje, bo wszystko buduje się w Dockerze.
@@ -106,18 +106,14 @@ sed -e "s|^DB_USERNAME=$|DB_USERNAME=reports|" \
 | `KEYCLOAK_ADMIN_USERNAME`, `KEYCLOAK_ADMIN_PASSWORD` | Dowolne. Konto administratora Keycloaka.                                                                                                                  |
 | `USER_ID_PEPPER`                                   | Losowy, co najmniej 32 znaki. Bez niego backend nie wystartuje.                                                                                            |
 | `DELEGATION_LINK_SECRET`                           | Losowy, co najmniej 32 znaki. Krótszy backend zastępuje losowym przy każdym starcie, a wtedy linki z wcześniejszych maili przestają działać.             |
-| `AI_TIMEOUT`                                       | Łączny czas na odpowiedź obu modeli. Domyślne `60s` wystarcza z kartą graficzną. Na CPU ustaw `300s`.                                                     |
+| `AI_TIMEOUT`                                       | Czas na odpowiedź modelu. Domyślne `60s` wystarcza z kartą graficzną. Na CPU ustaw `300s`.                                                     |
 | `MAIL_REDIRECT_TO`                                 | Zostaw niepuste. Każda wiadomość trafia wtedy na ten adres w Mailpicie, a nie do prawdziwej instytucji. Gdy jest puste, Compose odmówi startu.             |
 
 Pozostałe wartości z `.env.example` są gotowe do testu lokalnego. `DELEGATION_LINK_TTL` ma domyślną wartość `7d`. Każdy podpisany link wygasa po siedmiu dniach od utworzenia przekazania, chyba że zmienisz to ustawienie.
 
 ## 2. Lokalne modele językowe (Ollama)
 
-Backend używa dwóch modeli:
-
-- `qwen2.5vl:3b` (3,2 GB) to model wizyjny. Opisuje, co widać na zdjęciu.
-- `hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF:Q8_0` (5,1 GB) to Bielik. Na podstawie opisu wybiera kategorię
-  i pisze po polsku jedno zdanie podsumowania dla obywatela.
+Backend wybiera lokalnie Qwena 3.5 4B lub 9B zależnie od dostępnej pamięci GPU. Model wybiera kategorię i przygotowuje jedno zdanie podsumowania po polsku.
 
 ### Windows (PowerShell)
 
@@ -129,7 +125,7 @@ Projekt korzysta z własnego kontenera Ollamy. W katalogu repozytorium uruchom s
 
 Skrypt pobiera obraz Ollamy, gdy go brakuje, i potwierdza w logach, że Ollama wykryła CUDA. Na Windows z kartą NVIDIA,
 gdy nie działa dostęp do GPU, próbuje zainstalować lub zaktualizować WSL i ponawia próbę. Gdy CUDA nadal jest
-niedostępna, uruchamia ten sam serwis na CPU, korzystając z tego samego wolumenu modeli. Po starcie pobiera oba modele.
+niedostępna, uruchamia ten sam serwis na CPU, korzystając z tego samego wolumenu modeli. Po starcie pobiera model.
 `-SkipWslRepair` pomija instalację lub aktualizację WSL, a `-SkipModelPull` pomija pobieranie modeli.
 
 CUDA do uruchomienia modeli jest w obrazie Ollamy. Windows potrzebuje aktualnego sterownika NVIDIA oraz włączonego
@@ -157,29 +153,33 @@ Jeśli wariant NVIDIA zgłasza błąd sterownika albo brak `libnvidia-ml.so.1`, 
 [konfigurację NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 lub uruchom wariant CPU. `docker compose -f compose.yaml -f compose.ai.yaml logs ollama` pokazuje, czy Ollama wykryła `library=CUDA`.
 
-Jeśli skrypt nie pobrał modeli, pobierz je ręcznie. Ten sam sposób działa we wszystkich wariantach. Każde polecenie kończy się odpowiedzią
-`{"status":"success"}`, a modele zostają w wolumenie `zgloszenia_ollama`.
-
-PowerShell:
-
-```powershell
-foreach ($model in "qwen2.5vl:3b", "hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF:Q8_0") {
-  Invoke-RestMethod -Method Post http://localhost:11435/api/pull -TimeoutSec 7200 -Body (@{ model = $model; stream = $false } | ConvertTo-Json)
-}
-(Invoke-RestMethod http://localhost:11435/api/tags).models.name   # oba modele muszą być na liście
-```
-
-Bash:
+Jeśli modelu brakuje, pobierz go po uruchomieniu Ollamy odpowiednim wariantem Compose:
 
 ```bash
-for model in qwen2.5vl:3b hf.co/speakleash/Bielik-4.5B-v3.0-Instruct-GGUF:Q8_0; do
-  curl -s http://localhost:11435/api/pull -d "{\"model\":\"$model\",\"stream\":false}"; echo
-done
-curl -s http://localhost:11435/api/tags   # oba modele muszą być na liście
+docker compose -f compose.yaml -f compose.ai.yaml exec -T ollama ollama pull qwen3.5:4b-q4_K_M
 ```
 
-Backend nie pobiera modeli sam. Gdy któregoś brakuje, zgłoszenie i tak dochodzi do instytucji, ale bez kategorii, przez
-odbiorcę zapasowego (powód `FALLBACK_NO_CATEGORY`).
+Na CPU dodaj `-f compose.ai.cpu.yaml` przed `exec`. Jeśli przy starcie Ollamy karta ma co najmniej 8 GiB wolnej pamięci i 9B mieści się w całości na GPU, aplikacja wybiera `qwen3.5:9b-q4_K_M`. Pobierz go tym samym poleceniem z tagiem 9B. Skrypt Windows pobiera go automatycznie po spełnieniu warunku pamięci. Przy mniejszej ilości VRAM, na CPU lub gdy brakuje modelu 9B, aplikacja używa 4B.
+
+Przy wątpliwym wyniku, błędzie lub możliwym fałszywym alarmie zgłoszenie otrzymuje status `NEEDS_REVIEW`. Dla znanego województwa odbiorca zapasowy dostaje sprawę do weryfikacji. Pierwszy wynik `NONE` z oceną co najmniej 0,95 uruchamia drugie sprawdzenie. Automatyczne odrzucenie wymaga, aby drugie sprawdzenie potwierdziło, że zdjęcie jest wyraźnie niezwiązane ze zgłoszeniem, zwracając `NONE` z oceną co najmniej 0,99. Drugie sprawdzenie traktuje zdjęcia terenu i sceny potencjalnie związane ze zgłoszeniem jako niejednoznaczne.
+
+### AMD w Windows z Ollamą na hoście
+
+Zainstaluj i uruchom Ollamę bezpośrednio w Windows. Na Radeonach z [listy wspieranych kart Ollamy](https://docs.ollama.com/gpu) użyj ROCm. Aby wypróbować eksperymentalny Vulkan, najpierw zamknij Ollamę i ustaw `$env:OLLAMA_VULKAN = '1'` w tym samym oknie PowerShell, w którym uruchomisz serwer. Pozostaw to okno otwarte.
+
+```powershell
+$env:OLLAMA_NO_CLOUD = '1'
+ollama serve
+```
+
+Otwórz drugi terminal w katalogu repozytorium i pobierz model na tym samym koncie Windows, na którym działa Ollama. Domyślnie używany jest 4B. Aby użyć 9B, pobierz `qwen3.5:9b-q4_K_M` i dopisz `OLLAMA_MODEL=qwen3.5:9b-q4_K_M` w pliku `.env` projektu.
+
+```powershell
+ollama pull qwen3.5:4b-q4_K_M
+docker compose -f compose.yaml -f e2e/compose.yaml -f compose.ai.host.yaml up -d --build
+```
+
+Backend łączy się z `http://host.docker.internal:11434`. Użyj wariantu hosta zamiast obu wariantów z Ollamą w kontenerze. Przy przełączaniu działającego demo najpierw zatrzymaj jego kontener Ollamy. Po przesłaniu zdjęcia uruchom `ollama ps` w Windows i sprawdź, czy kolumna `PROCESSOR` pokazuje `100% GPU`. W tym trybie model wybierasz ręcznie. Jeśli Docker nie może się połączyć, sprawdź zaporę Windows i adres nasłuchu Ollamy. Ogranicz dostęp do API Ollamy do komputera lokalnego i Dockera, ponieważ lokalne API nie wymaga uwierzytelnienia.
 
 ## 3. Uruchomienie stosu
 
@@ -242,8 +242,7 @@ Po zmianie parametrów backendu w `.env`, np. `AI_TIMEOUT`, odtwórz `app` polec
 
 ## 4. Automatyczny test e2e przez API
 
-Test idzie tą samą drogą co aplikacja. Makieta mObywatela pobiera token DPoP z Keycloaka. Backend opisuje zdjęcie
-modelami z Ollamy, sprawdza rejestry, wybiera instytucję i wysyła do niej sprawę, która trafia do Mailpita. Potem test
+Test idzie tą samą drogą co aplikacja. Makieta mObywatela pobiera token DPoP z Keycloaka. Backend klasyfikuje zdjęcie modelem w Ollamie, sprawdza rejestry, wybiera instytucję i wysyła do niej sprawę, która trafia do Mailpita. Potem test
 gra instytucję: bierze link z wiadomości, przyjmuje sprawę i zamyka ją zdjęciem „po”.
 
 Potrzebne jest zdjęcie JPEG albo PNG, na którym widać problem, np. dym z komina, śmieci w lesie, zanieczyszczoną rzekę,
@@ -350,8 +349,8 @@ Oczekiwany wynik:
 | Krok              | Poprawnie                                                                                                         |
 |-------------------|-------------------------------------------------------------------------------------------------------------------|
 | status po routingu | `DELEGATED`                                                                                                      |
-| `category`        | ustawiona, np. `AIR`, `WASTE`. Pusta oznacza, że AI nie odpowiedziało.                                            |
-| `decision.reason` | konkretny powód, np. `AIR_POLLUTION`, `WASTE_ON_OTHER_LAND`, a nie `FALLBACK_NO_CATEGORY`                          |
+| `category`        | ustawiona, np. `AIR`, `WASTE`. Pusta oznacza brak ustalonej kategorii, np. przy niejednoznacznym wyniku AI.                                            |
+| `decision.reason` | konkretny powód, np. `AIR_POLLUTION`, `WASTE_ON_OTHER_LAND`, a nie `CLASSIFICATION_UNCERTAIN`                          |
 | delegacja         | `institutionName` np. `Urząd Miasta Kielce`, `channel` `E_DELIVERY` albo `EMAIL`, `status` `SENT`                 |
 | Mailpit           | wiadomość z numerem sprawy w temacie, np. `[e-Doręczenia → AE:PL-…] Zgłoszenie ZGL-…: zanieczyszczenie powietrza…` |
 | po `accept`       | `ACCEPTED`                                                                                                        |
@@ -375,6 +374,8 @@ Otwórz http://localhost:8098/e2e.html. Po lewej jest telefon z aplikacją, po p
 4. Poczekaj na wiadomość do instytucji w skrzynce. Gdy się pojawi, licznik się zatrzyma.
 5. Otwórz wiadomość i kliknij link do sprawy. Strona instytucji otworzy się w tym samym okienku. Kliknij **Przyjmuję**,
    a potem **Zamknij ze zdjęciem „po”**. Przycisk **To nie nasze** przekazuje sprawę odbiorcy zapasowemu.
+
+Odbiorcę zapasowego wybiera dwucyfrowy kod TERYT województwa zdarzenia. W `config/institutions.yaml` jest 16 odbiorców demonstracyjnych, a wiadomości trafiają do Mailpita. Przy braku kodu, braku odbiorcy, nieudanej wysyłce lub odesłaniu sprawy przez odbiorcę zapasowego zgłoszenie pozostaje w statusie `NEEDS_REVIEW`.
 6. W telefonie, w sekcji **Moje zgłoszenia**, status zmienia się kolejno: Przekazane → Przyjęte przez służbę →
    Załatwione.
 
@@ -383,6 +384,10 @@ Demo działa w przeglądarce na komputerze z Dockerem. Port makiety jest przypi�
 Przed wysłaniem wybierz **Zmień zdjęcie**, aby zastąpić zdjęcie z zachowaniem wybranego miejsca. Współrzędne są zapisywane zawsze. Wybór miejsca przez wyszukiwarkę adresów zapisuje również zwrócony adres, widoczny w podglądzie, szczegółach, na stronie służby i w wiadomości. Pinezka na mapie lub GPS ze zdjęcia dostarczają współrzędne.
 
 Służba może wybrać **Anuluj**, wpisać powód i kliknąć **Wyślij odpowiedź**, aby anulować całe zgłoszenie. Mieszkaniec widzi w **Moich zgłoszeniach** aktualny status, oś czasu z datami i godzinami zmian oraz powód anulowania.
+
+W otwartej sprawie służba może wybrać **Zmień kategorię**, sprawdzić właściwego odbiorcę i podać uzasadnienie. Jeśli odbiorca się zmieni, system przekazuje mu sprawę. W **Moich zgłoszeniach** można sortować po dacie, kategorii, statusie i urzędzie oraz zaznaczyć po kilka kategorii, statusów i urzędów w filtrach.
+
+Oba punkty przesyłania zdjęć obsługują JPEG i PNG. Domyślne limity backendu to 20 MB na przesłany plik, 12 000 pikseli na bok i 50 megapikseli. Aplikacja mieszkańca przed wysłaniem konwertuje wybrane zdjęcie do JPEG, więc serwer sprawdza przesłaną wersję. Służba może zrobić zdjęcie „po” aparatem albo wybrać plik.
 
 ## 6. Testy automatyczne (jak w CI)
 
@@ -412,9 +417,9 @@ Zdjęcia zgłoszeń leżą w `data/photos`, a klucze makiety w `mobywatel/serwer
 
 | Objaw                                                                  | Przyczyna i rozwiązanie                                                                                                                                                                                                                           |
 |------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `category` puste, `reason` `FALLBACK_NO_CATEGORY`                      | AI nie odpowiedziało. W logach `app` jest `AI did not answer within` albo `AI classification failed`. Sprawdź, czy oba modele są na liście `localhost:11435/api/tags`. Na CPU zwiększ `AI_TIMEOUT`. Potem odtwórz `app` (rozdział 3). |
-| status `REJECTED`, `reason` `NO_PROBLEM_VISIBLE`                       | AI działa, ale na zdjęciu nie widać problemu. Użyj innego zdjęcia.                                                                                                                                                                                |
-| `reason` `FALLBACK_REGISTRY_UNAVAILABLE`                               | Rejestry publiczne nie odpowiedziały (brak internetu albo awaria usługi), więc sprawa poszła do odbiorcy zapasowego.                                                                                                                              |
+| `category` puste, `reason` `CLASSIFICATION_UNCERTAIN`                      | AI zwróciło niejednoznaczny wynik albo wystąpił błąd. W logach `app` jest `AI did not answer within` albo `AI classification failed`. Sprawdź, czy model jest na liście `localhost:11435/api/tags`. Na CPU zwiększ `AI_TIMEOUT`. Potem odtwórz `app` (rozdział 3). |
+| status `REJECTED`, `reason` `NO_PROBLEM_VISIBLE`                       | Obie oceny wskazały z wysoką pewnością, że zdjęcie jest wyraźnie niezwiązane ze zgłoszeniem.                                                                                                                                                                                |
+| `reason` `FALLBACK_REGISTRY_UNAVAILABLE`                               | Rejestry publiczne nie odpowiedziały (brak internetu albo awaria usługi). Jeśli region jest znany, sprawa trafia do jego odbiorcy zapasowego. W przeciwnym razie czeka na weryfikację.                                                                                                                              |
 | zgłoszenie odrzucone z 502 „Serwer autoryzacji…”                       | Keycloak nie wydał tokenu. Albo jeszcze startuje, albo nie pobrał klucza makiety z `MOBYWATEL_JWKS_URL` pod adresem `http://mobywatel:3000/jwks.json` w sieci Compose. Sprawdź `logs keycloak mobywatel`.                                                                       |
 | zgłoszenie odrzucone z 502 „API zgłoszeń nie odpowiada”                | Backend jeszcze startuje albo padł. Sprawdź `logs app`.                                                                                                                                                                                           |
 | zgłoszenie odrzucone z 429                                             | Limit zgłoszeń: makieta przyjmuje 30 na minutę z jednego adresu, backend `REPORTS_PER_USER_LIMIT` na użytkownika (`.env`).                                                                                                                       |

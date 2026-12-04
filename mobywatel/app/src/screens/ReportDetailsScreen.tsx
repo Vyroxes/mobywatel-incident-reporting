@@ -7,7 +7,7 @@ import MapPicker from '../components/MapPicker';
 import StatusBadge from '../components/StatusBadge';
 import { afterPhotoSource, ApiError, Delegation, Findings, PhotoSource, reportDetails, ReportDetails } from '../api';
 import { formatCoords } from '../coords';
-import { DELEGATION_STATUS, DELIVERY_CHANNEL, formatDate, PROTECTED_AREA, REASON, REPORT_STATUS, reportTitle } from '../i18n';
+import { CATEGORY, DELEGATION_STATUS, DELIVERY_CHANNEL, formatDate, PROTECTED_AREA, REASON, REPORT_STATUS, reportTitle } from '../i18n';
 import { createThemedStyles } from '../appearance';
 import { radius } from '../theme';
 
@@ -94,7 +94,7 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
   }, [id, hasAfterPhoto]);
 
   return (
-    <Screen title={t("Zgłoszenie")} onBack={onBack}>
+    <Screen title={t("Zgłoszenie")} onBack={onBack} largeTitle={false}>
       {!report && !error && <ActivityIndicator color={colors.text} style={styles.loading} />}
       {error && <Text style={styles.error}>{t(error)}</Text>}
       {report && (
@@ -120,8 +120,8 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
               return (
                 <View key={index} style={styles.timelineRow}>
                   <View style={styles.timelineRail}>
-                    <View style={[styles.timelineDot, current && styles.timelineCurrent]} />
                     {!current && <View style={styles.timelineLine} />}
+                    <View style={[styles.timelineDot, current && styles.timelineCurrent]} />
                   </View>
                   <View style={[styles.timelineEntry, !current && styles.timelineSpacing]}>
                     <Text style={styles.institution}>{t(REPORT_STATUS[event.status].label)}</Text>
@@ -132,6 +132,23 @@ export default function ReportDetailsScreen({ id, onBack }: { id: string; onBack
               );
             })}
           </View>
+
+          {!!report.categoryHistory?.length && (
+            <>
+              <Text style={styles.section}>{t('Historia zmian kategorii')}</Text>
+              <View style={[styles.card, styles.delegations]}>
+                {report.categoryHistory.map((change, index) => (
+                  <View key={index} style={styles.timelineEntry}>
+                    <Text style={styles.institution}>
+                      {t(change.previousCategory ? CATEGORY[change.previousCategory] : 'Nieustalona')} → {t(CATEGORY[change.category])}
+                    </Text>
+                    <Text style={styles.meta}>{new Date(change.at).toLocaleString(language)} · {change.institution}</Text>
+                    <Text style={styles.text}>{change.reason}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
 
           <Text style={styles.section}>{t("Gdzie przekazaliśmy sprawę")}</Text>
           {report.delegations.length === 0 ? (
@@ -224,9 +241,9 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, gap: 6 },
   timelineRow: { flexDirection: 'row', gap: 12 },
   timelineRail: { width: 14, alignItems: 'center', paddingTop: 4 },
-  timelineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.textMuted },
+  timelineDot: { zIndex: 1, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.textMuted },
   timelineCurrent: { backgroundColor: colors.link },
-  timelineLine: { flex: 1, width: 2, backgroundColor: colors.separator },
+  timelineLine: { position: 'absolute', top: 9, bottom: -9, left: 6, width: 2, backgroundColor: colors.separator },
   timelineEntry: { flex: 1, gap: 2 },
   timelineSpacing: { paddingBottom: 14 },
   currentLabel: { color: colors.link, fontSize: 12, fontWeight: '700' },
