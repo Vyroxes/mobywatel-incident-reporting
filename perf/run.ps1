@@ -18,8 +18,8 @@ if ($Force4B) { $files += @('-f', 'perf/compose.4b.yaml') }
 $results = Join-Path $repo 'perf\results'
 New-Item -ItemType Directory -Force $results | Out-Null
 
-$app = docker compose @files ps -q app
-if (!$app) { throw 'Kontener app nie działa. Uruchom stos.' }
+$app = docker compose @files ps -q backend
+if (!$app) { throw 'Kontener backend nie działa. Uruchom stos.' }
 $network = docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' $app
 
 $gpuCsv = Join-Path $results "$Label-gpu.csv"
@@ -39,7 +39,7 @@ try {
 } finally {
     if ($smi) { Start-Sleep -Seconds 1; Stop-Process -Id $smi.Id -ErrorAction SilentlyContinue }
 }
-docker compose @files logs --no-log-prefix --since $since app 2>&1 |
+docker compose @files logs --no-log-prefix --since $since backend 2>&1 |
     Select-String -Pattern 'AI suggested|AI gave no suggestion|AI did not answer|routed in|Ollama' |
     ForEach-Object { $_.Line } | Set-Content -Encoding utf8 (Join-Path $results "$Label-app.log")
 docker compose @files exec -T ollama ollama ps | Set-Content -Encoding utf8 (Join-Path $results "$Label-ollama-ps.txt")

@@ -54,18 +54,18 @@ Uruchamiasz projekt po świeżym `git clone`? Wykonaj kroki po kolei. Szczegół
 - Wolne porty: `5433`, `1025`, `8025`, `8181`, `8090`, `3000`, `8097`, `8098`, `11435`.
 - Do testów z rozdziału 6: JDK 25 i Node 24. Sam stos ich nie potrzebuje, bo wszystko buduje się w Dockerze.
 
-| Usługa      | Adres                                    | Co to jest                                                   |
-|-------------|------------------------------------------|--------------------------------------------------------------|
-| `e2e`       | http://localhost:8098/e2e.html           | strona pokazu: telefon z aplikacją, poczta i logi backendu    |
-| `app`       | http://localhost:8090/swagger-ui.html    | API zgłoszeń (Spring Boot) i jego dokumentacja                |
-| `mobywatel` | http://localhost:3000                    | makieta backendu mObywatela, przez nią idą zgłoszenia         |
-| `mailpit`   | http://localhost:8025                    | skrzynka, do której trafia każda wysłana wiadomość            |
-| `keycloak`  | http://localhost:8181                    | serwer autoryzacji, realm `mobywatel-incident-reporting`      |
-| `postgres`  | `localhost:5433`                      | baza `reports`                                                |
-| `ollama`    | http://localhost:11435                   | lokalne modele językowe                                       |
+| Usługa                   | Adres                                 | Co to jest                                                 |
+|--------------------------|---------------------------------------|------------------------------------------------------------|
+| `demo`                   | http://localhost:8098/e2e.html        | strona pokazu: telefon z aplikacją, poczta i logi backendu |
+| `backend`                | http://localhost:8090/swagger-ui.html | API zgłoszeń (Spring Boot) i jego dokumentacja             |
+| `mobywatel-mock-backend` | http://localhost:3000                 | makieta backendu mObywatela, przez nią idą zgłoszenia      |
+| `mobywatel-mock-app`     | bez portu, tylko na stronie pokazu    | makieta aplikacji mObywatel zbudowana na web               |
+| `mailpit`                | http://localhost:8025                 | skrzynka, do której trafia każda wysłana wiadomość         |
+| `keycloak`               | http://localhost:8181                 | serwer autoryzacji, realm `mobywatel-incident-reporting`   |
+| `postgres`               | `localhost:5433`                      | baza `reports`                                             |
+| `ollama`                 | http://localhost:11435                | lokalne modele językowe                                    |
 
-Port `8097` to okienko poczty na stronie e2e (Mailpit i strona sprawy pod jednym adresem). Usługa `mobywatel-web`
-(aplikacja zbudowana na web) nie wystawia portu, widać ją tylko na stronie e2e.
+Port `8097` to okienko poczty na stronie pokazu (Mailpit i strona sprawy pod jednym adresem).
 
 ## 1. Plik `.env`
 
@@ -184,15 +184,15 @@ Backend łączy się z `http://host.docker.internal:11434`. Użyj wariantu hosta
 ## 3. Uruchomienie stosu
 
 ```bash
-docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml up -d --build e2e
+docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml up -d --build demo
 ```
 
 Polecenie składa stos z poniższych plików. Przy uruchomieniu na CPU dodaj `-f compose.ai.cpu.yaml` bezpośrednio po `-f compose.ai.yaml` do wszystkich poleceń dla stosu.
 
 - `compose.yaml`: Postgres, Mailpit i Keycloak (realm wczytywany z `keycloak/mobywatel-incident-reporting-realm.json`);
 - `compose.ai.yaml`: Ollama w tej samej sieci Compose;
-- `e2e/compose.yaml`: backend (`app`), makieta mObywatela (`mobywatel`), aplikacja zbudowana na web (`mobywatel-web`), strona pokazu
-  (`e2e`) i wspólny wolumen z logami backendu.
+- `e2e/compose.yaml`: backend systemu (`backend`), makieta backendu mObywatela (`mobywatel-mock-backend`), makieta aplikacji
+  mObywatel zbudowana na web (`mobywatel-mock-app`), strona pokazu (`demo`) i wspólny wolumen z logami backendu.
 
 Pierwsze budowanie trwa kilka minut (Maven, npm, eksport Expo). Kontenery aplikacji mają `restart: unless-stopped`, więc po
 restarcie Dockera wstają same. Przy pierwszym starcie makieta tworzy swoje klucze w `mobywatel/serwer-guis/dane/klucze`
@@ -230,14 +230,14 @@ Kolejne polecenia `docker compose` (`logs`, `build`, `down`) wydawaj z tymi samy
 
 ```bash
 # logi
-docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml logs -f app mobywatel keycloak
+docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml logs -f backend mobywatel-mock-backend keycloak
 # przebudowanie samego backendu po zmianie kodu (około 15 s przerwy)
-docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml build app
-docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml up -d --no-deps app
+docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml build backend
+docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml up -d --no-deps backend
 ```
 
-Po zmianie parametrów backendu w `.env`, np. `AI_TIMEOUT`, odtwórz `app` poleceniem
-`up -d --no-deps --force-recreate app` z tymi samymi plikami. Po zmianie ustawień Keycloak odtwórz również
+Po zmianie parametrów backendu w `.env`, np. `AI_TIMEOUT`, odtwórz `backend` poleceniem
+`up -d --no-deps --force-recreate backend` z tymi samymi plikami. Po zmianie ustawień Keycloak odtwórz również
 `keycloak`. Zmiana danych logowania istniejącej bazy wymaga aktualizacji konta w PostgreSQL.
 
 ## 4. Automatyczny test e2e przez API
@@ -414,8 +414,8 @@ docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml down -v   
 Zdjęcia zgłoszeń leżą w `data/photos`, a klucze makiety w `mobywatel/serwer-guis/dane/klucze`. Oba katalogi są poza Gitem.
 
 Projekt Compose nazywa się `mobywatel-incident-reporting`, więc tak zaczynają się nazwy zasobów w Dockerze:
-kontenery `mobywatel-incident-reporting-<usługa>-1` (np. `-app-1`, `-ollama-1`), obrazy `mobywatel-incident-reporting-app`
-i `mobywatel-incident-reporting-mobywatel-web`, sieć `mobywatel-incident-reporting_default` oraz wolumeny
+kontenery `mobywatel-incident-reporting-<usługa>-1` (np. `-backend-1`, `-ollama-1`), obrazy `mobywatel-incident-reporting-backend`
+i `mobywatel-incident-reporting-mobywatel-mock-app`, sieć `mobywatel-incident-reporting_default` oraz wolumeny
 `mobywatel-incident-reporting_postgres`, `_logs`, `_ollama-hardware` i `mobywatel-incident-reporting_ollama` (modele).
 
 ## 8. Pomiar wydajności
@@ -439,14 +439,14 @@ Wyniki pomiarów z 10 grudnia 2026 r. (RTX 4080 SUPER: Qwen 3.5 9B i 4B, proceso
 
 | Objaw                                                                  | Przyczyna i rozwiązanie                                                                                                                                                                                                                           |
 |------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `category` puste, `reason` `CLASSIFICATION_UNCERTAIN`                      | AI zwróciło niejednoznaczny wynik albo wystąpił błąd. W logach `app` jest `AI did not answer within` albo `AI classification failed`. Sprawdź, czy model jest na liście `localhost:11435/api/tags`. Na CPU zwiększ `AI_TIMEOUT`. Potem odtwórz `app` (rozdział 3). |
+| `category` puste, `reason` `CLASSIFICATION_UNCERTAIN`                      | AI zwróciło niejednoznaczny wynik albo wystąpił błąd. W logach `backend` jest `AI did not answer within` albo `AI classification failed`. Sprawdź, czy model jest na liście `localhost:11435/api/tags`. Na CPU zwiększ `AI_TIMEOUT`. Potem odtwórz `backend` (rozdział 3). |
 | status `REJECTED`, `reason` `NO_PROBLEM_VISIBLE`                       | Obie oceny wskazały z wysoką pewnością, że zdjęcie jest wyraźnie niezwiązane ze zgłoszeniem.                                                                                                                                                                                |
 | `reason` `FALLBACK_REGISTRY_UNAVAILABLE`                               | Rejestry publiczne nie odpowiedziały (brak internetu albo awaria usługi). Jeśli region jest znany, sprawa trafia do jego odbiorcy zapasowego. W przeciwnym razie czeka na weryfikację.                                                                                                                              |
 | zgłoszenie odrzucone z 502 „Serwer autoryzacji…”                       | Keycloak nie wydał tokenu. Albo jeszcze startuje, albo nie pobrał klucza makiety z `MOBYWATEL_JWKS_URL` pod adresem `http://mobywatel:3000/jwks.json` w sieci Compose. Sprawdź `logs keycloak mobywatel`.                                                                       |
-| zgłoszenie odrzucone z 502 „API zgłoszeń nie odpowiada”                | Backend jeszcze startuje albo padł. Sprawdź `logs app`.                                                                                                                                                                                           |
+| zgłoszenie odrzucone z 502 „API zgłoszeń nie odpowiada”                | Backend jeszcze startuje albo padł. Sprawdź `logs backend`.                                                                                                                                                                                           |
 | zgłoszenie odrzucone z 429                                             | Limit zgłoszeń: makieta przyjmuje 30 na minutę z jednego adresu, backend `REPORTS_PER_USER_LIMIT` na użytkownika (`.env`).                                                                                                                       |
-| `app` nie startuje, w logach `USER_ID_PEPPER must be set…`             | Brak sekretu albo jest krótszy niż 32 znaki (rozdział 1).                                                                                                                                                                                         |
-| `app` nie łączy się z bazą po zmianie `DB_PASSWORD`                    | Postgres ma konto z pierwszego startu. `down -v` usuwa bazę razem z danymi.                                                                                                                                                                       |
+| `backend` nie startuje, w logach `USER_ID_PEPPER must be set…`             | Brak sekretu albo jest krótszy niż 32 znaki (rozdział 1).                                                                                                                                                                                         |
+| `backend` nie łączy się z bazą po zmianie `DB_PASSWORD`                    | Postgres ma konto z pierwszego startu. `down -v` usuwa bazę razem z danymi.                                                                                                                                                                       |
 | `compose up` przerywa się na `MAIL_REDIRECT_TO`                        | Zmienna jest pusta w `.env`. Ustaw dowolny adres, np. `skrzynka-testowa@localhost`.                                                                                                                                                               |
 | `could not select device driver "nvidia"` lub brak `libnvidia-ml.so.1` | Docker nie udostępnia GPU kontenerowi. Na Windows sprawdź sterownik NVIDIA, silnik WSL 2 i uruchom skrypt z rozdziału 2. Jeśli CUDA nadal jest niedostępna, stos może działać na CPU. |
 | port zajęty przy `up`                                                  | Inna usługa używa jednego z portów z listy wymagań. Zatrzymaj ją albo zmień mapowanie portów w plikach Compose.                                                                                                                                   |

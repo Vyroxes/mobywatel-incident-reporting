@@ -10,9 +10,9 @@ x-node: &node
 services:
   keycloak:
     environment:
-      - 'MOBYWATEL_JWKS_URL=http://mobywatel:3000/jwks.json'
+      - 'MOBYWATEL_JWKS_URL=http://mobywatel-mock-backend:3000/jwks.json'
 
-  app:
+  backend:
     restart: unless-stopped
     build: .
     env_file: .env
@@ -47,11 +47,11 @@ services:
       org.springframework.boot.ignore: true
 
   # mObywatel backend (mock); keys stay in mobywatel/serwer-guis/dane. Keycloak reads its JWKS over the Compose network.
-  mobywatel:
+  mobywatel-mock-backend:
     <<: *node
     command: [ 'node', '/app/server.js' ]
     environment:
-      - 'REPORTS_API_URL=http://app:8090'
+      - 'REPORTS_API_URL=http://backend:8090'
       # Keycloak expects its public address in `aud`; the request (and DPoP `htu`) uses the Docker network address
       - 'TOKEN_URL=${KEYCLOAK_PUBLIC_URL:-http://localhost:8181}/realms/mobywatel-incident-reporting/protocol/openid-connect/token'
       - 'TOKEN_INTERNAL_URL=http://keycloak:8181/realms/mobywatel-incident-reporting/protocol/openid-connect/token'
@@ -60,23 +60,24 @@ services:
     ports:
       - '127.0.0.1:3000:3000'
     depends_on:
-      - app
+      - backend
       - keycloak
 
-  # Static web build of the mobile app, reachable only through the e2e page
-  mobywatel-web:
+  # mObywatel app mock: static web build of the mobile app, reachable only through the demo page
+  mobywatel-mock-app:
     build: ./mobywatel/app
     restart: unless-stopped
     labels:
       org.springframework.boot.ignore: true
 
-  e2e:
+  # Demo page: phone, mailbox and backend logs side by side (http://localhost:8098/e2e.html)
+  demo:
     <<: *node
     command: [ 'node', '/app/server.mjs' ]
     environment:
-      - 'PHONE_URL=http://mobywatel-web'
+      - 'PHONE_URL=http://mobywatel-mock-app'
       - 'MAILPIT_URL=http://mailpit:8025'
-      - 'BACKEND_URL=http://app:8090'
+      - 'BACKEND_URL=http://backend:8090'
       - 'LOG_FILE=/logs/app.log'
     volumes:
       - './e2e:/app:ro'
@@ -85,10 +86,10 @@ services:
       - '127.0.0.1:8097:8097'
       - '127.0.0.1:8098:8098'
     depends_on:
-      - app
+      - backend
       - mailpit
-      - mobywatel
-      - mobywatel-web
+      - mobywatel-mock-backend
+      - mobywatel-mock-app
 
 volumes:
   logs:

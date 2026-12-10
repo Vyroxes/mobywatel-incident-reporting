@@ -43,7 +43,7 @@ All demo services run on one computer. Published ports are bound to `127.0.0.1`.
 | PostgreSQL | `localhost:5433` |
 | Ollama | `localhost:11435` |
 
-The dashboard uses port `8097` for the inbox and the authority's case page in the same panel. The Expo web container serves its files through the dashboard.
+The dashboard uses port `8097` for the inbox and the authority's case page in the same panel. The mObywatel app mock (`mobywatel-mock-app`, an Expo web build) has no port of its own and is served through the dashboard. Compose service names: `demo`, `backend`, `mobywatel-mock-backend`, `mobywatel-mock-app`, `mailpit`, `keycloak`, `postgres` and `ollama`.
 
 ### Generate the local environment file
 
@@ -138,11 +138,11 @@ done
 To rebuild just the backend, use the same Compose files as at startup:
 
 ```sh
-docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml build app
-docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml up -d --no-deps app
+docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml build backend
+docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml up -d --no-deps backend
 ```
 
-If you change backend values in `.env`, recreate `app` using the command in Troubleshooting. Recreate `keycloak` as well if you change its container configuration.
+If you change backend values in `.env`, recreate `backend` using the command in Troubleshooting. Recreate `keycloak` as well if you change its container configuration.
 
 
 ## Try a report in the browser
@@ -278,20 +278,20 @@ On Windows, run `.\mvnw.cmd verify` for the backend. The backend integration tes
 
 | Symptom | What to check |
 | --- | --- |
-| Empty category or `CLASSIFICATION_UNCERTAIN` | Check that the model appears at `localhost:11435/api/tags`. Inspect the `app` logs for an Ollama error or timeout. On CPU, set `AI_TIMEOUT=300s` and recreate `app`. |
+| Empty category or `CLASSIFICATION_UNCERTAIN` | Check that the model appears at `localhost:11435/api/tags`. Inspect the `backend` logs for an Ollama error or timeout. On CPU, set `AI_TIMEOUT=300s` and recreate `backend`. |
 | `REJECTED` with `NO_PROBLEM_VISIBLE` | Both checks found the image clearly unrelated to an incident. |
 | `FALLBACK_REGISTRY_UNAVAILABLE` | Check connectivity to the public registers. The case uses its regional fallback when the region is known. Without a region it stays in manual review. |
-| Report submission returns 502 | Wait for the startup checks, then inspect `app`, `mobywatel`, and `keycloak` logs. |
+| Report submission returns 502 | Wait for the startup checks, then inspect `backend`, `mobywatel-mock-backend`, and `keycloak` logs. |
 | Report submission returns 429 | The mock and the reports API apply submission limits. Check `REPORTS_PER_USER_LIMIT` and `REPORTS_PER_USER_WINDOW` for the API limit. |
 | Compose stops on `MAIL_REDIRECT_TO` | Set a local test address such as `skrzynka-testowa@localhost`. |
-| Missing or short `USER_ID_PEPPER` | Set a random secret of at least 32 characters and recreate `app`. |
+| Missing or short `USER_ID_PEPPER` | Set a random secret of at least 32 characters and recreate `backend`. |
 | PostgreSQL rejects updated credentials | Update the account in the existing PostgreSQL database before restarting the app. |
 | A host port is already in use | Check the port list and stop the process using the port. |
 | Docker reports a missing NVIDIA driver | Include the CPU overlay or configure GPU support for Docker. |
 
 ```sh
-docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml logs -f app mobywatel keycloak ollama
-docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml up -d --no-deps --force-recreate app
+docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml logs -f backend mobywatel-mock-backend keycloak ollama
+docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml up -d --no-deps --force-recreate backend
 ```
 
 ## Stop the demo
@@ -303,8 +303,8 @@ docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/
 A regular shutdown keeps the database, logs, and downloaded models. Adding `-v` removes the declared volumes, including the PostgreSQL data, logs, and Ollama models. Report photos in `data/photos` and mock backend keys in `mobywatel/serwer-guis/dane/klucze` are stored on the host.
 
 The Compose project is named `mobywatel-incident-reporting`, so Docker resources use that prefix: containers
-`mobywatel-incident-reporting-<service>-1` (for example `-app-1` and `-ollama-1`), images `mobywatel-incident-reporting-app`
-and `mobywatel-incident-reporting-mobywatel-web`, the network `mobywatel-incident-reporting_default`, and volumes
+`mobywatel-incident-reporting-<service>-1` (for example `-backend-1` and `-ollama-1`), images `mobywatel-incident-reporting-backend`
+and `mobywatel-incident-reporting-mobywatel-mock-app`, the network `mobywatel-incident-reporting_default`, and volumes
 `mobywatel-incident-reporting_postgres`, `_logs`, `_ollama-hardware` and `mobywatel-incident-reporting_ollama` (models).
 
 ## Performance tests

@@ -1,6 +1,6 @@
 # Use after e2e/compose.yaml, in place of the containerized Ollama overlays.
 services:
-  app:
+  backend:
     environment:
       OLLAMA_URL: 'http://host.docker.internal:11434'
       OLLAMA_MODEL: '${OLLAMA_MODEL:-qwen3.5:4b-q4_K_M}'

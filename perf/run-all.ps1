@@ -32,7 +32,7 @@ try {
     docker compose @gpu exec -T ollama ollama pull qwen3.5:9b-q4_K_M
     docker compose @gpu restart ollama
     Start-Sleep 10
-    docker compose @gpu up -d --force-recreate --no-deps app
+    docker compose @gpu up -d --force-recreate --no-deps backend
     WaitApp; Start-Sleep 15
 
     # ---------- 9B ----------
@@ -50,7 +50,7 @@ try {
     # ---------- 4B ----------
     Status '4B: przełączenie'
     docker compose @gpu exec -T ollama ollama stop qwen3.5:9b-q4_K_M
-    docker compose @gpu4b up -d --force-recreate --no-deps app
+    docker compose @gpu4b up -d --force-recreate --no-deps backend
     WaitApp; Start-Sleep 15
     & $run -Label 4b-warmup -N 2 -Sequential -Force4B
     Status '4B: pojedyncze zgłoszenia (10 po kolei)'
@@ -64,7 +64,7 @@ try {
     Status 'CPU: przełączenie Ollamy na CPU'
     docker compose @cpu up -d --force-recreate ollama
     Start-Sleep 15
-    docker compose @cpu up -d --force-recreate --no-deps app
+    docker compose @cpu up -d --force-recreate --no-deps backend
     WaitApp; Start-Sleep 15
     & $run -Label cpu-warmup -N 1 -Sequential -Cpu
     Status 'CPU: pojedyncze zgłoszenia (3 po kolei)'
@@ -79,7 +79,7 @@ try {
     try {
         docker compose @gpu up -d --force-recreate ollama
         Start-Sleep 10
-        docker compose @gpu up -d --force-recreate --no-deps app
+        docker compose @gpu up -d --force-recreate --no-deps backend
     } catch { Status "BŁĄD przy przywracaniu: $($_.Exception.Message)" }
     Status 'KONIEC'
     Stop-Transcript | Out-Null
