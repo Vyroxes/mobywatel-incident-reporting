@@ -308,7 +308,7 @@ All rights reserved. See [LICENSE](LICENSE) for the terms of use for the origina
 
 ## Authors
 
-- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski)) 
+- Owidiusz Zieliński ([OwidiuszZielinski](https://github.com/OwidiuszZielinski))
 - Michał Rusek ([Vyroxes](https://github.com/Vyroxes))
 - Kacper Kwiatek ([vitalyi11](https://github.com/vitalyi11))
 - Aleksandra Tworek ([abelxoo](https://github.com/abelxoo))
