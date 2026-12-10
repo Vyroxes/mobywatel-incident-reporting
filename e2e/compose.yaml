@@ -1,7 +1,7 @@
 # Local demo overlay. Open http://localhost:8098/e2e.html after startup.
 
 x-node: &node
-  image: 'node:24-alpine'
+  image: 'node:25-alpine'
   init: true
   restart: unless-stopped
   labels:
