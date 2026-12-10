@@ -435,6 +435,27 @@ z logów `*-app.log`) trafiają do `perf/results`. Skrypt `run-all.ps1` na czas 
 
 Wyniki pomiarów z 10 grudnia 2026 r. (RTX 4080 SUPER: Qwen 3.5 9B i 4B, procesor, zużycie energii) są w [perf/RESULTS_PL.md](perf/RESULTS_PL.md).
 
+## 9. Wdrożenie produkcyjne
+
+Repozytorium działa jako prototyp na lokalnym komputerze. Przed prawdziwym wdrożeniem:
+
+- **Keycloak**: zamiast `start-dev` uruchomić `start`, włączyć HTTPS, ustawić prawdziwy publiczny `KC_HOSTNAME`
+  i osobną bazę. `MOBYWATEL_JWKS_URL` ma wskazywać klucze prawdziwego mObywatela, a nie makiety.
+- **HTTPS**: przed API, Keycloakiem i stronami spraw postawić reverse proxy z TLS. Baza, Ollama i inne porty
+  wewnętrzne zostają zamknięte dla sieci, tak jak teraz.
+- **Sekrety**: wygenerować nowe `DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `USER_ID_PEPPER` i `DELEGATION_LINK_SECRET`
+  i trzymać je w magazynie sekretów, nie w pliku. Ustawić `API_DOCS_ENABLED=false`.
+- **Integracje**: podłączyć prawdziwe e-Doręczenia i mObywatela. `MAIL_REDIRECT_TO` usunąć dopiero wtedy, gdy
+  wiadomości mają trafiać do prawdziwych instytucji. Usunąć makiety, Mailpit i stronę pokazu (`e2e/compose.yaml`).
+- **Kopie zapasowe**: bazy PostgreSQL i katalogu ze zdjęciami, ze sprawdzonym odtwarzaniem.
+- **Dane osobowe (RODO)**: ustalić, jak długo przechowujemy zgłoszenia i zdjęcia, czy zamazujemy twarze i tablice
+  rejestracyjne, oraz przeprowadzić ocenę skutków dla ochrony danych (DPIA).
+- **Utrzymanie**: zbieranie logów i metryk, alerty dla API, Keycloaka i Ollamy oraz drugi komputer z GPU, jeśli usługa
+  ma działać mimo awarii.
+- **Przed startem**: test penetracyjny, audyt dostępności ekranów (WCAG) i test obciążenia na docelowym sprzęcie (`perf`).
+
+Podatności zgłaszaj zgodnie z [SECURITY.md](SECURITY.md).
+
 ## Rozwiązywanie problemów
 
 | Objaw                                                                  | Przyczyna i rozwiązanie                                                                                                                                                                                                                           |
@@ -442,7 +463,7 @@ Wyniki pomiarów z 10 grudnia 2026 r. (RTX 4080 SUPER: Qwen 3.5 9B i 4B, proceso
 | `category` puste, `reason` `CLASSIFICATION_UNCERTAIN`                      | AI zwróciło niejednoznaczny wynik albo wystąpił błąd. W logach `backend` jest `AI did not answer within` albo `AI classification failed`. Sprawdź, czy model jest na liście `localhost:11435/api/tags`. Na CPU zwiększ `AI_TIMEOUT`. Potem odtwórz `backend` (rozdział 3). |
 | status `REJECTED`, `reason` `NO_PROBLEM_VISIBLE`                       | Obie oceny wskazały z wysoką pewnością, że zdjęcie jest wyraźnie niezwiązane ze zgłoszeniem.                                                                                                                                                                                |
 | `reason` `FALLBACK_REGISTRY_UNAVAILABLE`                               | Rejestry publiczne nie odpowiedziały (brak internetu albo awaria usługi). Jeśli region jest znany, sprawa trafia do jego odbiorcy zapasowego. W przeciwnym razie czeka na weryfikację.                                                                                                                              |
-| zgłoszenie odrzucone z 502 „Serwer autoryzacji…”                       | Keycloak nie wydał tokenu. Albo jeszcze startuje, albo nie pobrał klucza makiety z `MOBYWATEL_JWKS_URL` pod adresem `http://mobywatel:3000/jwks.json` w sieci Compose. Sprawdź `logs keycloak mobywatel`.                                                                       |
+| zgłoszenie odrzucone z 502 „Serwer autoryzacji…”                       | Keycloak nie wydał tokenu. Albo jeszcze startuje, albo nie pobrał klucza makiety z `MOBYWATEL_JWKS_URL` pod adresem `http://mobywatel-mock-backend:3000/jwks.json` w sieci Compose. Sprawdź `logs keycloak mobywatel-mock-backend`.                                                                       |
 | zgłoszenie odrzucone z 502 „API zgłoszeń nie odpowiada”                | Backend jeszcze startuje albo padł. Sprawdź `logs backend`.                                                                                                                                                                                           |
 | zgłoszenie odrzucone z 429                                             | Limit zgłoszeń: makieta przyjmuje 30 na minutę z jednego adresu, backend `REPORTS_PER_USER_LIMIT` na użytkownika (`.env`).                                                                                                                       |
 | `backend` nie startuje, w logach `USER_ID_PEPPER must be set…`             | Brak sekretu albo jest krótszy niż 32 znaki (rozdział 1).                                                                                                                                                                                         |

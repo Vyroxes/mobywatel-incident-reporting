@@ -324,6 +324,28 @@ restores the GPU stack with automatic model selection.
 
 Results from 10 December 2026 (RTX 4080 SUPER with Qwen 3.5 9B and 4B, CPU only, energy use) are in [perf/RESULTS.md](perf/RESULTS.md).
 
+## Production deployment
+
+This repository runs as a local prototype. Before a real deployment:
+
+- **Keycloak**: replace `start-dev` with `start`, enable HTTPS, set the real public `KC_HOSTNAME` and use a separate
+  database. Point `MOBYWATEL_JWKS_URL` to the keys of the real mObywatel instead of the mock.
+- **HTTPS**: put a reverse proxy with TLS in front of the API, Keycloak and the case pages. Keep the database, Ollama
+  and other internal ports closed to the network, as they are now.
+- **Secrets**: generate new values for `DB_PASSWORD`, `KEYCLOAK_ADMIN_PASSWORD`, `USER_ID_PEPPER` and
+  `DELEGATION_LINK_SECRET` and keep them in a secrets store, not in a file. Set `API_DOCS_ENABLED=false`.
+- **Integrations**: connect the real e-Doręczenia and mObywatel. Remove `MAIL_REDIRECT_TO` only when messages should
+  reach the real institutions. Remove the mocks, Mailpit and the demo page (`e2e/compose.yaml`).
+- **Backups**: back up the PostgreSQL database and the photo folder, and test restoring them.
+- **Personal data (GDPR)**: set how long reports and photos are kept, decide whether faces and number plates are
+  blurred, and carry out a data protection impact assessment (DPIA).
+- **Operations**: collect logs and metrics, add alerts for the API, Keycloak and Ollama, and plan a second GPU machine
+  if the service must stay up during a failure.
+- **Before launch**: a penetration test, a WCAG accessibility audit of the screens and a load test on the target
+  hardware (`perf`).
+
+Report security issues as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 All rights reserved. See [LICENSE](LICENSE) for the terms of use for the original project materials.
