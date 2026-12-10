@@ -23,7 +23,7 @@ services:
       - 'MAIL_HOST=mailpit'
       - 'MAIL_PORT=1025'
       - 'MAIL_REDIRECT_TO=${MAIL_REDIRECT_TO:?set it in .env so that no demo e-mail is addressed to a real institution}'
-      - 'KEYCLOAK_JWKS_URI=http://keycloak:8181/realms/zgloszenia/protocol/openid-connect/certs'
+      - 'KEYCLOAK_JWKS_URI=http://keycloak:8181/realms/mobywatel-incident-reporting/protocol/openid-connect/certs'
       - 'PHOTO_STORAGE_DIRECTORY=/app/data/photos'
       - 'INSTITUTIONS_FILE=/app/config/institutions.yaml'
       - 'JST_FILE=/app/config/jst.yaml'
@@ -53,8 +53,8 @@ services:
     environment:
       - 'REPORTS_API_URL=http://app:8090'
       # Keycloak expects its public address in `aud`; the request (and DPoP `htu`) uses the Docker network address
-      - 'TOKEN_URL=${KEYCLOAK_PUBLIC_URL:-http://localhost:8181}/realms/zgloszenia/protocol/openid-connect/token'
-      - 'TOKEN_INTERNAL_URL=http://keycloak:8181/realms/zgloszenia/protocol/openid-connect/token'
+      - 'TOKEN_URL=${KEYCLOAK_PUBLIC_URL:-http://localhost:8181}/realms/mobywatel-incident-reporting/protocol/openid-connect/token'
+      - 'TOKEN_INTERNAL_URL=http://keycloak:8181/realms/mobywatel-incident-reporting/protocol/openid-connect/token'
     volumes:
       - './mobywatel/serwer-guis:/app'
     ports:

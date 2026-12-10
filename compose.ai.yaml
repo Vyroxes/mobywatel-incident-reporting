@@ -36,4 +36,4 @@ services:
 volumes:
   ollama-hardware:
   ollama:
-    name: zgloszenia_ollama
+    name: mobywatel-incident-reporting_ollama

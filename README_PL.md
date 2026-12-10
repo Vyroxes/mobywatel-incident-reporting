@@ -60,7 +60,7 @@ Uruchamiasz projekt po świeżym `git clone`? Wykonaj kroki po kolei. Szczegół
 | `app`       | http://localhost:8090/swagger-ui.html    | API zgłoszeń (Spring Boot) i jego dokumentacja                |
 | `mobywatel` | http://localhost:3000                    | makieta backendu mObywatela, przez nią idą zgłoszenia         |
 | `mailpit`   | http://localhost:8025                    | skrzynka, do której trafia każda wysłana wiadomość            |
-| `keycloak`  | http://localhost:8181                    | serwer autoryzacji, realm `zgloszenia`                        |
+| `keycloak`  | http://localhost:8181                    | serwer autoryzacji, realm `mobywatel-incident-reporting`      |
 | `postgres`  | `localhost:5433`                      | baza `reports`                                                |
 | `ollama`    | http://localhost:11435                   | lokalne modele językowe                                       |
 
@@ -134,8 +134,8 @@ Skrypt nie zmienia silnika Docker Desktop ani sterownika karty. Po ich przygotow
 [wymagania GPU w Docker Desktop](https://docs.docker.com/desktop/features/gpu/) i
 [instrukcję uruchomienia silnika WSL 2](https://docs.docker.com/desktop/features/wsl/).
 
-Jeśli wcześniej uruchomiono natywną Ollamę lub stary kontener `zgloszenia-ollama` na porcie `11435`, zatrzymaj
-tę instancję przed uruchomieniem skryptu. Na CPU ustaw w `.env` `AI_TIMEOUT=300s`.
+Jeśli port `11435` zajmuje inna instancja Ollamy (np. natywna), zatrzymaj
+ją przed uruchomieniem skryptu. Na CPU ustaw w `.env` `AI_TIMEOUT=300s`.
 
 ### Linux i macOS
 
@@ -165,7 +165,7 @@ Przy wątpliwym wyniku, błędzie lub możliwym fałszywym alarmie zgłoszenie o
 
 ### AMD w Windows z Ollamą na hoście
 
-Zainstaluj i uruchom Ollamę bezpośrednio w Windows. Na Radeonach z [listy wspieranych kart Ollamy](https://docs.ollama.com/gpu) użyj ROCm. Aby wypróbować eksperymentalny Vulkan, najpierw zamknij Ollamę i ustaw `$env:OLLAMA_VULKAN = '1'` w tym samym oknie PowerShell, w którym uruchomisz serwer. Pozostaw to okno otwarte.
+Zainstaluj i uruchom Ollamę bezpośrednio w Windows. Na Radeonach z [listy wspieranych kart Ollamy](https://docs.ollama.com/gpu) użyj ROCm. Karty Radeon RX 9000 (np. RX 9070 XT) Ollama obsługuje w Windows przez Vulkan, a w Linuksie przez ROCm 7. Aby wypróbować eksperymentalny Vulkan, najpierw zamknij Ollamę i ustaw `$env:OLLAMA_VULKAN = '1'` w tym samym oknie PowerShell, w którym uruchomisz serwer. Pozostaw to okno otwarte.
 
 ```powershell
 $env:OLLAMA_NO_CLOUD = '1'
@@ -189,7 +189,7 @@ docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml up -d --bu
 
 Polecenie składa stos z poniższych plików. Przy uruchomieniu na CPU dodaj `-f compose.ai.cpu.yaml` bezpośrednio po `-f compose.ai.yaml` do wszystkich poleceń dla stosu.
 
-- `compose.yaml`: Postgres, Mailpit i Keycloak (realm wczytywany z `keycloak/zgloszenia-realm.json`);
+- `compose.yaml`: Postgres, Mailpit i Keycloak (realm wczytywany z `keycloak/mobywatel-incident-reporting-realm.json`);
 - `compose.ai.yaml`: Ollama w tej samej sieci Compose;
 - `e2e/compose.yaml`: backend (`app`), makieta mObywatela (`mobywatel`), aplikacja zbudowana na web (`mobywatel-web`), strona pokazu
   (`e2e`) i wspólny wolumen z logami backendu.
@@ -201,7 +201,7 @@ restarcie Dockera wstają same. Przy pierwszym starcie makieta tworzy swoje kluc
 Poczekaj, aż backend i Keycloak będą gotowe.
 
 ```powershell
-foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration") {
+foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181/realms/mobywatel-incident-reporting/.well-known/openid-configuration") {
   $deadline = (Get-Date).AddMinutes(5)
   do {
     $ok = try { Invoke-RestMethod $url -TimeoutSec 5 | Out-Null; $true } catch { $false }
@@ -214,7 +214,7 @@ foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181
 ```
 
 ```bash
-for url in http://localhost:8090/actuator/health http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration; do
+for url in http://localhost:8090/actuator/health http://localhost:8181/realms/mobywatel-incident-reporting/.well-known/openid-configuration; do
   deadline=$((SECONDS + 300))
   until curl -sf --max-time 5 -o /dev/null "$url"; do
     if (( SECONDS >= deadline )); then
@@ -412,6 +412,28 @@ docker compose -f compose.yaml -f compose.ai.yaml -f e2e/compose.yaml down -v   
 ```
 
 Zdjęcia zgłoszeń leżą w `data/photos`, a klucze makiety w `mobywatel/serwer-guis/dane/klucze`. Oba katalogi są poza Gitem.
+
+Projekt Compose nazywa się `mobywatel-incident-reporting`, więc tak zaczynają się nazwy zasobów w Dockerze:
+kontenery `mobywatel-incident-reporting-<usługa>-1` (np. `-app-1`, `-ollama-1`), obrazy `mobywatel-incident-reporting-app`
+i `mobywatel-incident-reporting-mobywatel-web`, sieć `mobywatel-incident-reporting_default` oraz wolumeny
+`mobywatel-incident-reporting_postgres`, `_logs`, `_ollama-hardware` i `mobywatel-incident-reporting_ollama` (modele).
+
+## 8. Pomiar wydajności
+
+Katalog `perf` zawiera test obciążenia na działającym stosie: pełną drogę zgłoszenia (token DPoP, API, AI, rejestry,
+reguły, e-mail), z każdym zgłoszeniem od innego pseudonimu i pomiarem karty przez `nvidia-smi` co 0,5 s.
+
+```powershell
+.\perf\run.ps1 -Label 9b-200 -N 200          # 200 zgłoszeń naraz
+.\perf\run.ps1 -Label 9b-single -N 10 -Sequential
+.\perf\run-all.ps1                           # cały zestaw: 9B, 4B i CPU (ok. 10 minut)
+```
+
+`START-TESTY.bat` uruchamia `run-all.ps1` podwójnym kliknięciem. Wyniki (`*.json`, moc karty `*-gpu.csv`, czasy AI
+z logów `*-app.log`) trafiają do `perf/results`. Skrypt `run-all.ps1` na czas pomiaru przełącza model na 4B
+(`perf/compose.4b.yaml`) i Ollamę na CPU, a na końcu przywraca stos GPU z automatycznym wyborem modelu.
+
+Wyniki pomiarów z 10 grudnia 2026 r. (RTX 4080 SUPER: Qwen 3.5 9B i 4B, procesor, zużycie energii) są w [perf/RESULTS_PL.md](perf/RESULTS_PL.md).
 
 ## Rozwiązywanie problemów
 

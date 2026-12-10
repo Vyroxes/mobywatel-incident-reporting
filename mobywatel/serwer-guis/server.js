@@ -9,7 +9,7 @@ const crypto = require('node:crypto');
 
 const PORT = Number(process.env.PORT) || 3000;
 const API_URL = (process.env.REPORTS_API_URL || 'http://localhost:8090').replace(/\/$/, '');
-const TOKEN_URL = process.env.TOKEN_URL || 'http://localhost:8181/realms/zgloszenia/protocol/openid-connect/token';
+const TOKEN_URL = process.env.TOKEN_URL || 'http://localhost:8181/realms/mobywatel-incident-reporting/protocol/openid-connect/token';
 // Adres połączenia, gdy publiczny TOKEN_URL jest stąd nieosiągalny, np. w sieci Dockera. Keycloak sprawdza
 // aud asercji z adresem publicznym, a htu dowodu DPoP z adresem, na który przyszło żądanie.
 const TOKEN_INTERNAL_URL = process.env.TOKEN_INTERNAL_URL || TOKEN_URL;

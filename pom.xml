@@ -8,10 +8,10 @@
         <version>4.1.2</version>
         <relativePath/>
     </parent>
-    <groupId>blackcloud</groupId>
-    <artifactId>zgloszenia-backend</artifactId>
+    <groupId>pl.mobywatel</groupId>
+    <artifactId>mobywatel-incident-reporting</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>zgloszenia-backend</name>
+    <name>mobywatel-incident-reporting</name>
     <description>Citizen reports backend: photo intake, AI hint, registry lookups, routing to the responsible institution</description>
     <properties>
         <java.version>25</java.version>

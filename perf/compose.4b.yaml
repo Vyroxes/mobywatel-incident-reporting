@@ -1,0 +1,5 @@
+# Wymusza Qwen 3.5 4B: aplikacja nie widzi pliku z wolną pamięcią karty, więc nie wybiera 9B.
+services:
+  app:
+    environment:
+      - 'OLLAMA_GPU_MEMORY_FILE=/dev/null'

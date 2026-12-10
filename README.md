@@ -31,7 +31,7 @@ All demo services run on one computer. Published ports are bound to `127.0.0.1`.
    docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/compose.yaml exec -T ollama ollama pull qwen3.5:4b-q4_K_M
    ```
 
-3. Wait for the [API health endpoint](http://localhost:8090/actuator/health) to report `UP` and for [Keycloak discovery](http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration) to return its configuration. Check that [Ollama's model list](http://localhost:11435/api/tags) includes the model. Open the [demo dashboard](http://localhost:8098/e2e.html).
+3. Wait for the [API health endpoint](http://localhost:8090/actuator/health) to report `UP` and for [Keycloak discovery](http://localhost:8181/realms/mobywatel-incident-reporting/.well-known/openid-configuration) to return its configuration. Check that [Ollama's model list](http://localhost:11435/api/tags) includes the model. Open the [demo dashboard](http://localhost:8098/e2e.html).
 
 | Service | Local address |
 | --- | --- |
@@ -89,7 +89,7 @@ Uncertain results, invalid responses and possible false alarms go to manual revi
 
 ### AMD on Windows with Ollama on the host
 
-Install and run Ollama directly on Windows. Use ROCm on Radeon cards listed in the [Ollama hardware support guide](https://docs.ollama.com/gpu). For experimental Vulkan, quit Ollama first and set `$env:OLLAMA_VULKAN = '1'` in the same PowerShell window that starts the server. Keep that window open.
+Install and run Ollama directly on Windows. Use ROCm on Radeon cards listed in the [Ollama hardware support guide](https://docs.ollama.com/gpu). On Windows, Ollama runs Radeon RX 9000 cards (for example the RX 9070 XT) through Vulkan; on Linux it uses ROCm 7. For experimental Vulkan, quit Ollama first and set `$env:OLLAMA_VULKAN = '1'` in the same PowerShell window that starts the server. Keep that window open.
 
 ```powershell
 $env:OLLAMA_NO_CLOUD = '1'
@@ -110,7 +110,7 @@ The backend connects to `http://host.docker.internal:11434`. Use the host overla
 You can poll both endpoints with PowerShell or Bash:
 
 ```powershell
-foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration") {
+foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181/realms/mobywatel-incident-reporting/.well-known/openid-configuration") {
   $deadline = (Get-Date).AddMinutes(5)
   do {
     $ok = try { Invoke-RestMethod $url -TimeoutSec 5 | Out-Null; $true } catch { $false }
@@ -123,7 +123,7 @@ foreach ($url in "http://localhost:8090/actuator/health", "http://localhost:8181
 ```
 
 ```bash
-for url in http://localhost:8090/actuator/health http://localhost:8181/realms/zgloszenia/.well-known/openid-configuration; do
+for url in http://localhost:8090/actuator/health http://localhost:8181/realms/mobywatel-incident-reporting/.well-known/openid-configuration; do
   deadline=$((SECONDS + 300))
   until curl -sf --max-time 5 -o /dev/null "$url"; do
     if (( SECONDS >= deadline )); then
@@ -301,6 +301,28 @@ docker compose -f compose.yaml -f compose.ai.yaml -f compose.ai.cpu.yaml -f e2e/
 ```
 
 A regular shutdown keeps the database, logs, and downloaded models. Adding `-v` removes the declared volumes, including the PostgreSQL data, logs, and Ollama models. Report photos in `data/photos` and mock backend keys in `mobywatel/serwer-guis/dane/klucze` are stored on the host.
+
+The Compose project is named `mobywatel-incident-reporting`, so Docker resources use that prefix: containers
+`mobywatel-incident-reporting-<service>-1` (for example `-app-1` and `-ollama-1`), images `mobywatel-incident-reporting-app`
+and `mobywatel-incident-reporting-mobywatel-web`, the network `mobywatel-incident-reporting_default`, and volumes
+`mobywatel-incident-reporting_postgres`, `_logs`, `_ollama-hardware` and `mobywatel-incident-reporting_ollama` (models).
+
+## Performance tests
+
+The `perf` folder holds a load test for the running stack. It covers the full report path (DPoP token, API, AI, registers,
+rules, email), sends each report from a different pseudonym, and samples the GPU with `nvidia-smi` every 0.5 s.
+
+```powershell
+.\perf\run.ps1 -Label 9b-200 -N 200          # 200 reports at once
+.\perf\run.ps1 -Label 9b-single -N 10 -Sequential
+.\perf\run-all.ps1                           # full set: 9B, 4B and CPU (about 10 minutes)
+```
+
+Double-click `START-TESTY.bat` to run `run-all.ps1`. Results (`*.json`, GPU power `*-gpu.csv`, AI timings from `*-app.log`)
+go to `perf/results`. During the run, `run-all.ps1` switches the model to 4B (`perf/compose.4b.yaml`) and Ollama to CPU, then
+restores the GPU stack with automatic model selection.
+
+Results from 10 December 2026 (RTX 4080 SUPER with Qwen 3.5 9B and 4B, CPU only, energy use) are in [perf/RESULTS.md](perf/RESULTS.md).
 
 ## License
 

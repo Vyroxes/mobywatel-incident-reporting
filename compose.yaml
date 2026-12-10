@@ -1,4 +1,4 @@
-name: nullpointerexception
+name: mobywatel-incident-reporting
 
 services:
   postgres:
